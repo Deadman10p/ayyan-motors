@@ -14,7 +14,7 @@ export default function ShowroomPage() {
   return (
     <main className="wrap page">
       <h1 className="page-title">Showroom</h1>
-      <p className="muted page-intro">A closer look at what Ayan Motors has for sale. To search and compare, use the <Link to="/vehicles" className="text-link">vehicle catalogue</Link></p>
+      <p className="muted page-intro">A closer look at what Ayyan Motors has for sale. To search and compare, use the <Link to="/vehicles" className="text-link">vehicle catalogue</Link></p>
 
       {collections.map((group) => {
         const cars = salesCars.filter((c) => group.types.includes(c.type));

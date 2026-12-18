@@ -30,7 +30,7 @@ function AuctionCard({ a }: { a: Auction }) {
               <Gavel size={16} aria-hidden /> Apply to bid
             </a>
             <p className="muted" style={{ fontSize: 13, margin: "8px 0 0" }}>
-              Bidding opens after Ayan Motors approves your application. Approved bidders are contacted with bid steps.
+              Bidding opens after Ayyan Motors approves your application. Approved bidders are contacted with bid steps.
             </p>
           </div>
         ) : a.status === "Upcoming" ? (

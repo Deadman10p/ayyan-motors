@@ -7,14 +7,14 @@ export default function TermsPage() {
         <span className="legal-meta">Last updated: 18 December 2026</span>
         <h1 className="page-title">Terms and Conditions</h1>
         <p className="page-intro">
-          These terms cover the use of the Ayan Motors website, customer accounts, vehicle listings,
+          These terms cover the use of the Ayyan Motors website, customer accounts, vehicle listings,
           seller and auction applications, accessories, feedback and notifications. By using this site
           or creating an account, you agree to these terms.
         </p>
 
         <h2>1. Who we are</h2>
         <p>
-          This site is operated by Ayyan Motors Ltd ("Ayan Motors", "we", "us"), Rubaga Road, Access
+          This site is operated by Ayyan Motors Ltd ("Ayyan Motors", "we", "us"), Rubaga Road, Access
           Building, Rm 302, Kampala, Uganda. You can contact us at{" "}
           <a href="mailto:info@ayanmotors.com">info@ayanmotors.com</a> or on +256 702 994 484.
         </p>
@@ -37,7 +37,7 @@ export default function TermsPage() {
 
         <h2>4. Marketplace sellers</h2>
         <ul>
-          <li>Seller applications are reviewed by Ayan Motors. Sending an application does not guarantee that a listing will be accepted or published.</li>
+          <li>Seller applications are reviewed by Ayyan Motors. Sending an application does not guarantee that a listing will be accepted or published.</li>
           <li>You must own the vehicle you list, or have the right to sell it, and give correct details about its condition, history and papers.</li>
           <li>We may edit, pause or remove a listing, or ask for more information, before or after it is published.</li>
           <li>You must not list stolen vehicles, vehicles with false papers, or anything that breaks the law.</li>
@@ -92,7 +92,7 @@ export default function TermsPage() {
 
         <h2>11. Limits of our responsibility</h2>
         <p>
-          To the extent the law allows, Ayan Motors is not responsible for indirect losses, loss of
+          To the extent the law allows, Ayyan Motors is not responsible for indirect losses, loss of
           profit or loss of data that come from using this site. Nothing in these terms removes
           rights you have under the laws of Uganda that cannot be excluded.
         </p>

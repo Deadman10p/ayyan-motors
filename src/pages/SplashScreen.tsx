@@ -28,12 +28,12 @@ export default function SplashScreen() {
       }}>
         <img
           src={dayLot}
-          alt="Ayan lot daytime"
+          alt="Ayyan lot daytime"
           style={{ width: "100%", height: "100%", objectFit: "cover" }}
         />
         <img
           src={nightLot}
-          alt="Ayan lot nighttime"
+          alt="Ayyan lot nighttime"
           style={{ width: "100%", height: "100%", objectFit: "cover", opacity: dark ? 1 : 0 }}
         />
       </div>
@@ -48,7 +48,7 @@ export default function SplashScreen() {
       }}>
         <img
           src="/logo.svg"
-          alt="Ayan Motors logo"
+          alt="Ayyan Motors logo"
           height={80}
           width={80}
         />
@@ -67,7 +67,7 @@ export default function SplashScreen() {
           fontFamily: "var(--serif)",
           lineHeight: 0.98,
         }}>
-          Ayan Motors
+          Ayyan Motors
         </h1>
         <p style={{
           fontSize: 20,

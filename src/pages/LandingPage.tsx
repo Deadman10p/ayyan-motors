@@ -193,7 +193,7 @@ export default function LandingPage() {
               Cars worth<br />the drive.
             </h1>
             <p style={{ fontSize: 20, lineHeight: 1.5, maxWidth: 540, margin: "0 0 30px", color: sub }}>
-              Ayan Motors imports and exports vehicles from Kampala. {salesCars.length} are for sale now.
+              Ayyan Motors imports and exports vehicles from Kampala. {salesCars.length} are for sale now.
             </p>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
               <Link className="btn btn-accent" to="/vehicles">Browse vehicles <ArrowRight size={17} aria-hidden /></Link>

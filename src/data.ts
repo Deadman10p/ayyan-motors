@@ -36,7 +36,7 @@ function photos(slug: string, count: number, name: string): Car["gallery"] {
 function make(car: Omit<Car, "gallery" | "make" | "model" | "image" | "pos" | "seller" | "sellerType" | "gear" | "stock">, slug: string, count: number): Car {
   const gallery = photos(slug, count, car.name);
   const [make_, model] = ({ raptor: ["Ford", "Raptor"], ambulance: ["Toyota", "HiMedic"], chr: ["Toyota", "CH-R"], hiace: ["Toyota", "Hiace"], gclass: ["Mercedes-Benz", "G-Class"] } as Record<string, string[]>)[slug];
-  return { ...car, make: make_, model, gallery, image: gallery[0].src, pos: gallery[0].pos, seller: "Ayan Motors", sellerType: "Official dealer", gear: "Automatic", stock: true };
+  return { ...car, make: make_, model, gallery, image: gallery[0].src, pos: gallery[0].pos, seller: "Ayyan Motors", sellerType: "Official dealer", gear: "Automatic", stock: true };
 }
 
 export const salesCars: Car[] = [

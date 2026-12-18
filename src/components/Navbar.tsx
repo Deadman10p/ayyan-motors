@@ -31,7 +31,7 @@ export default function Navbar() {
       <div className="wrap">
         <nav className="site-nav glass" aria-label="Main" style={{ backdropFilter: "blur(18px) saturate(1.5)", WebkitBackdropFilter: "blur(18px) saturate(1.5)" }}>
           <Link to="/" style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 800, letterSpacing: ".02em", fontSize: 17 }}>
-            <img src="/logo.svg" alt="Ayan Motors" height={22} width={22} style={{ display: "block" }} /> AYAN <span style={{ color: "var(--accent)" }}>MOTORS</span>
+            <img src="/logo.svg" alt="Ayyan Motors" height={22} width={22} style={{ display: "block" }} /> AYYAN <span style={{ color: "var(--accent)" }}>MOTORS</span>
           </Link>
 
           <div style={{ display: "flex", gap: 16, marginLeft: "auto" }} className="nav-links">

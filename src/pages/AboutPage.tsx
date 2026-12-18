@@ -14,10 +14,10 @@ export default function AboutPage() {
   const { dark } = useApp();
   return (
     <main className="wrap page">
-      <h1 className="page-title">About Ayan Motors</h1>
+      <h1 className="page-title">About Ayyan Motors</h1>
       <p className="muted page-intro">Car import and export: your trusted partner for quality vehicles in East Africa.</p>
 
-      <img src={dark ? nightLot : dayLot} alt="The Ayan Motors lot" style={{ width: "100%", height: "clamp(220px,40vw,420px)", objectFit: "cover", borderRadius: 16 }} />
+      <img src={dark ? nightLot : dayLot} alt="The Ayyan Motors lot" style={{ width: "100%", height: "clamp(220px,40vw,420px)", objectFit: "cover", borderRadius: 16 }} />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 18, marginTop: 18 }}>
         {cards.map((c) => (

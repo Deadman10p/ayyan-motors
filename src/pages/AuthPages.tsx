@@ -35,10 +35,10 @@ function AuthShell({
         <aside
           className="auth-aside"
           style={{ backgroundImage: "url(" + (dark ? nightLot : dayLot) + ")" }}
-          aria-label="Ayan Motors"
+          aria-label="Ayyan Motors"
         >
           <span className="auth-aside__mark">
-            <img src="/logo.svg" alt="" height={22} width={22} /> AYAN MOTORS
+            <img src="/logo.svg" alt="" height={22} width={22} /> AYYAN MOTORS
           </span>
           <h2>{asideTitle}</h2>
           <p>{asideText}</p>
@@ -145,7 +145,7 @@ export function LoginPage() {
       eyebrow="Welcome back"
       title="Sign in"
       lead="Sign in to follow your applications, read replies from our team and manage your details."
-      asideTitle="Your Ayan Motors account, in one place."
+      asideTitle="Your Ayyan Motors account, in one place."
       asideText="Applications, feedback replies and saved vehicles stay together on your dashboard."
     >
       <form className="form-stack" onSubmit={submit} noValidate={false}>
@@ -171,7 +171,7 @@ export function LoginPage() {
           {busy ? "Signing in..." : "Sign in"} {busy ? null : <ArrowRight size={17} aria-hidden />}
         </button>
         <p className="form-note" style={{ textAlign: "center" }}>
-          New to Ayan Motors? <Link to={signupLink} className="link-accent">Create an account</Link>
+          New to Ayyan Motors? <Link to={signupLink} className="link-accent">Create an account</Link>
         </p>
       </form>
 
@@ -241,7 +241,7 @@ export function SignupPage() {
 
   return (
     <AuthShell
-      eyebrow="Join Ayan Motors"
+      eyebrow="Join Ayyan Motors"
       title="Create account"
       lead="Create a free account to track applications, feedback and the vehicles you save."
       asideTitle="Buy, sell and bid with a clear record."

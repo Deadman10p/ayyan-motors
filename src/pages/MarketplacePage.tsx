@@ -57,13 +57,13 @@ export default function MarketplacePage() {
     <div className="wrap page">
       <h1 className="page-title">Marketplace</h1>
       <p className="muted" style={{ maxWidth: 580 }}>
-        Cars listed by private sellers and approved affiliates. Every listing is checked by Ayan Motors before it appears here.
+        Cars listed by private sellers and approved affiliates. Every listing is checked by Ayyan Motors before it appears here.
         Open a car to see its full gallery and details.
       </p>
 
       {marketCars.length === 0 ? (
         <div className="panel empty" style={{ marginTop: 28 }}>
-          <p>There are no seller listings yet. Ayan Motors stock is on the vehicles page.</p>
+          <p>There are no seller listings yet. Ayyan Motors stock is on the vehicles page.</p>
           <Link to="/vehicles" className="btn btn-accent">See our vehicles</Link>
         </div>
       ) : (
@@ -104,7 +104,7 @@ export default function MarketplacePage() {
 
       <section className="panel" style={{ padding: 26, marginTop: 44 }} aria-labelledby="sell-h">
         <h2 id="sell-h" style={{ fontSize: 28, margin: "0 0 8px", display: "flex", gap: 10, alignItems: "center" }}>
-          <Store size={26} aria-hidden /> Sell on Ayan Motors
+          <Store size={26} aria-hidden /> Sell on Ayyan Motors
         </h2>
         <p className="muted" style={{ maxWidth: 620 }}>
           Register here to list a car as a private seller or affiliate. We review every application

@@ -48,7 +48,7 @@ export function ServerErrorPage({ detail }: { detail?: string }) {
         <h1 id="err-500">Something went wrong</h1>
         <p>
           The server could not complete your request. Wait a moment and try again. If it keeps
-          failing, contact Ayan Motors.
+          failing, contact Ayyan Motors.
         </p>
         <div className="error-actions">
           <button type="button" className="btn btn-accent" onClick={() => window.location.reload()}>Try again</button>

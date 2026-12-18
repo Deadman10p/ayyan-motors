@@ -11,7 +11,7 @@ export default function Footer() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 28 }}>
             <div>
               <p style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 800, fontSize: 18, margin: "0 0 10px" }}>
-                <img src="/logo.svg" alt="Ayan Motors" height={22} width={22} style={{ display: "block" }} /> AYAN <span style={{ color: "var(--accent)" }}>MOTORS</span>
+                <img src="/logo.svg" alt="Ayyan Motors" height={22} width={22} style={{ display: "block" }} /> AYYAN <span style={{ color: "var(--accent)" }}>MOTORS</span>
               </p>
               <p className="muted" style={{ fontSize: 14, margin: 0 }}>Car Import & Export — Your trusted partner for quality vehicles in East Africa.</p>
             </div>

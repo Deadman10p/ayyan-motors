@@ -346,7 +346,7 @@ export default function DashboardPage() {
               </p>
               {a.notes.length ? (
                 <div className="record-notes">
-                  <p style={{ fontWeight: 700, margin: "0 0 6px" }}>Updates from Ayan Motors</p>
+                  <p style={{ fontWeight: 700, margin: "0 0 6px" }}>Updates from Ayyan Motors</p>
                   {a.notes.map((n, i) => (
                     <p key={i}><strong>{formatDate(n.at)} · {n.by}:</strong> {n.text}</p>
                   ))}
@@ -365,7 +365,7 @@ export default function DashboardPage() {
         <div>
           <h2>Feedback</h2>
           <p className="account-section-lead" style={{ marginBottom: 14 }}>
-            Messages you sent to Ayan Motors and the replies from our team.
+            Messages you sent to Ayyan Motors and the replies from our team.
           </p>
         </div>
         <Link to="/feedback" className="btn btn-accent" style={{ padding: "9px 14px", minHeight: 38 }}>Send feedback</Link>
@@ -393,7 +393,7 @@ export default function DashboardPage() {
               </p>
               {f.response ? (
                 <div className="reply-box">
-                  <p className="reply-box__label">Reply from Ayan Motors</p>
+                  <p className="reply-box__label">Reply from Ayyan Motors</p>
                   <p className="small" style={{ margin: 0 }}>{f.response}</p>
                 </div>
               ) : (

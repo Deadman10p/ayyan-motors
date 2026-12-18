@@ -836,7 +836,7 @@ export default function AdminPage() {
         <div>
           <h2 style={{ fontSize: 24, margin: "0 0 4px" }}>Vehicle Inventory</h2>
           <p className="muted" style={{ fontSize: 14, margin: 0 }}>
-            Official Ayan Motors vehicle listings.
+            Official Ayyan Motors vehicle listings.
           </p>
         </div>
         <button type="button" className="btn btn-accent" onClick={() => openVehicleModal({ mode: "add" })}>
@@ -2137,7 +2137,7 @@ export default function AdminPage() {
         }}
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <span style={{ fontWeight: 800, fontSize: 15, letterSpacing: ".02em" }}>AYAN ADMIN</span>
+          <span style={{ fontWeight: 800, fontSize: 15, letterSpacing: ".02em" }}>AYYAN ADMIN</span>
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
