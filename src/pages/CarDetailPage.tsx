@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, CalendarClock, ChevronLeft, ChevronRight, Heart, MessageCircle, Phone } from "lucide-react";
+import { ArrowLeft, CalendarClock, ChevronLeft, ChevronRight, Heart, Phone } from "lucide-react";
 import CarCard from "../components/CarCard";
 import { favourites } from "../store";
 import { waLink, type Car } from "../data";
@@ -87,7 +87,7 @@ function CarDetail({ car, allCars }: { car: Car; allCars: Car[] }) {
           <p className="muted small">Confirm taxes and delivery with us.</p>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {signedIn ? (
-              <button type="button" className="btn btn-accent" style={{ width: "100%", justifyContent: "center" }} onClick={() => handleShowInterest(car)}>
+              <button type="button" className="btn btn-accent" style={{ width: "100%", justifyContent: "center" }} onClick={() => handleShowInterest()}>
                 Show interest
               </button>
             ) : (
