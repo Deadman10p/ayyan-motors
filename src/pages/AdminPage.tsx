@@ -2115,7 +2115,7 @@ export default function AdminPage() {
 
       {/* Sidebar */}
       <aside
-        className="admin-sidebar glass"
+        className="admin-sidebar liquid-glass"
         style={{
           position: "fixed",
           top: 0,
@@ -2123,19 +2123,18 @@ export default function AdminPage() {
           bottom: 0,
           width: 260,
           transition: "transform 320ms var(--ease-out)",
-          backdropFilter: "blur(18px) saturate(1.5)",
-          WebkitBackdropFilter: "blur(18px) saturate(1.5)",
-          background: "linear-gradient(135deg, #ffffff3d, #ffffff12)",
-          borderRight: "1px solid #ffffff61",
-          boxShadow: "4px 0 24px rgba(0,0,0,.12)",
+          backdropFilter: "blur(20px) saturate(1.8)",
+          WebkitBackdropFilter: "blur(20px) saturate(1.8)",
+          background: "linear-gradient(135deg, rgba(255,255,255,.3), rgba(255,255,255,.1)",
+          borderRight: "1px solid rgba(255,255,255,.38)",
+          boxShadow: "inset 0 1px 0 rgba(255,255,255,.45), 0 8px 32px rgba(0,0,0,.1)",
           zIndex: 100,
           padding: 20,
           display: "flex",
           flexDirection: "column",
           gap: 16,
           overflowY: "auto",
-        }}
-      >
+        }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span style={{ fontWeight: 800, fontSize: 15, letterSpacing: ".02em" }}>AYYAN ADMIN</span>
           <button

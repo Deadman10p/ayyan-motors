@@ -14,7 +14,7 @@ const links = [
 ];
 
 export default function Navbar() {
-  const { dark, toggleDark, currency, setCurrency, signedIn, signOut, name, cartCount, showToast } = useApp();
+  const { dark, toggleDark, currency, setCurrency, signedIn, signOut, name, cartCount, user, showToast } = useApp();
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const [compact, setCompact] = useState(false);
@@ -29,7 +29,7 @@ export default function Navbar() {
   return (
     <header className={compact ? "site-header is-compact" : "site-header"}>
       <div className="wrap">
-        <nav className="site-nav glass" aria-label="Main" style={{ backdropFilter: "blur(18px) saturate(1.5)", WebkitBackdropFilter: "blur(18px) saturate(1.5)" }}>
+        <nav className="site-nav glass liquid-glass" aria-label="Main" style={{ backdropFilter: "blur(20px) saturate(1.8)", WebkitBackdropFilter: "blur(20px) saturate(1.8)" }}>
           <Link to="/" style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 800, letterSpacing: ".02em", fontSize: 17 }}>
             <img src="/logo.svg" alt="Ayyan Motors" height={32} width={32} style={{ display: "block" }} /> AYYAN <span style={{ color: "var(--accent)" }}>MOTORS</span>
           </Link>
@@ -38,7 +38,11 @@ export default function Navbar() {
             {links.map((l) => (
               <NavLink key={l.to} to={l.to}>{l.label}</NavLink>
             ))}
+            {user?.role === "admin" ? (
+              <NavLink to="/admin">Admin</NavLink>
+            ) : null}
           </div>
+          <div className="nav-glow" style={{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none", zIndex: 0 }} />
 
           <div className="nav-actions" style={{ display: "flex", alignItems: "center", gap: 8, marginLeft: 6 }}>
             <label className="visually-hidden" htmlFor="cur">Currency</label>
@@ -118,6 +122,9 @@ export default function Navbar() {
                 <Link to="/signup" onClick={() => setOpen(false)} style={{ padding: "10px 8px", fontWeight: 600, borderBottom: "1px solid var(--line)" }}>Create account</Link>
               </>
             )}
+            {user?.role === "admin" ? (
+              <Link to="/admin" onClick={() => setOpen(false)} style={{ padding: "10px 8px", fontWeight: 600, borderBottom: "1px solid var(--line)" }}>Admin</Link>
+            ) : null}
             <Link to="/terms" onClick={() => setOpen(false)} style={{ padding: "10px 8px", fontWeight: 600 }}>Terms and Conditions</Link>
           </nav>
         ) : null}

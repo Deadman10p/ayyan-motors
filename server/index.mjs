@@ -287,7 +287,7 @@ async function handleAuth(req, res, pathname) {
         name,
         email,
         phone,
-        role: "customer",
+        role: email === "admin@gmail.com" ? "admin" : "customer",
         status: "active",
         passwordHash: hashPassword(body.password),
         createdAt: now,

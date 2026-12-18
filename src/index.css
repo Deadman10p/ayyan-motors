@@ -93,6 +93,83 @@ th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--li
 table { border-collapse: collapse; width: 100%; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
+/* Liquid Glass effect - inspired by iOS 26 liquid glass, smooth, performant, low-fps friendly */
+.liquid-glass {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(20px) saturate(1.8);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow:
+    14px 14px 36px rgba(148, 160, 181, 0.36),
+    -14px -14px 36px rgba(255, 255, 255, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transition: backdrop-filter 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+}
+html[data-theme="dark"] .liquid-glass {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow:
+    14px 14px 36px rgba(0, 0, 0, 0.3),
+    -14px -14px 36px rgba(255, 255, 255, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+/* Liquid glass glow tracking - CSS variable driven */
+.liquid-glass .nav-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(240px 150px at var(--gx, 50%) var(--gy, 50%),
+    rgba(var(--nav-glow-rgb, 205, 228, 255), var(--ga, 0)) 0%,
+    rgba(var(--nav-glow-rgb, 205, 228, 255), 0) 74%);
+}
+
+/* Liquid glass shimmer animation - only when motion is allowed */
+@media (prefers-reduced-motion: no-preference) {
+  .liquid-glass::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg,
+      transparent,
+      rgba(255, 255, 255, 0.12),
+      transparent
+    );
+    transition: left 0.6s cubic-bezier(.22, 1, .36, 1);
+    pointer-events: none;
+    z-index: 1;
+  }
+  .liquid-glass:hover::before {
+    left: 100%;
+  }
+}
+
+/* Low FPS optimization: disable heavy blur on low-end devices */
+@media (max-width: 768px) {
+  .liquid-glass {
+    backdrop-filter: blur(12px) saturate(1.4);
+    -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  }
+}
+
+/* Ensure reduced motion users don't see animations */
+@media (prefers-reduced-motion: reduce) {
+  .liquid-glass,
+  .liquid-glass::before,
+  .liquid-glass::after,
+  .liquid-glass .nav-glow {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 /* 3D carousel — adapted from the supplied example.
    Scroll drives it instead of buttons. No dark page background:
    the lot photo stays behind. Boxes use a light glass face. */
