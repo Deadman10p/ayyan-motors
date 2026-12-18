@@ -29,7 +29,7 @@ export default function Navbar() {
   return (
     <header className={compact ? "site-header is-compact" : "site-header"}>
       <div className="wrap">
-        <nav className="site-nav glass liquid-glass" aria-label="Main" style={{ backdropFilter: "blur(20px) saturate(1.8)", WebkitBackdropFilter: "blur(20px) saturate(1.8)" }}>
+        <nav className="site-nav glass liquid-glass" aria-label="Main" style={{ backdropFilter: "blur(1px) saturate(1.8)", WebkitBackdropFilter: "blur(1px) saturate(1.8)", background: "rgba(255,255,255,.2)" }}>
           <Link to="/" style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 800, letterSpacing: ".02em", fontSize: 17 }}>
             <img src="/logo.svg" alt="Ayyan Motors" height={32} width={32} style={{ display: "block" }} /> AYYAN <span style={{ color: "var(--accent)" }}>MOTORS</span>
           </Link>

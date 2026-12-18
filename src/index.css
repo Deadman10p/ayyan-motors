@@ -98,8 +98,8 @@ table { border-collapse: collapse; width: 100%; }
   position: relative;
   overflow: hidden;
   background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(20px) saturate(1.8);
-  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  backdrop-filter: blur(1px) saturate(1.8);
+  -webkit-backdrop-filter: blur(1px) saturate(1.8);
   border: 1px solid rgba(255, 255, 255, 0.3);
   box-shadow:
     14px 14px 36px rgba(148, 160, 181, 0.36),
@@ -154,8 +154,8 @@ html[data-theme="dark"] .liquid-glass {
 /* Low FPS optimization: disable heavy blur on low-end devices */
 @media (max-width: 768px) {
   .liquid-glass {
-    backdrop-filter: blur(12px) saturate(1.4);
-    -webkit-backdrop-filter: blur(12px) saturate(1.4);
+    backdrop-filter: blur(1px) saturate(1.4);
+    -webkit-backdrop-filter: blur(1px) saturate(1.4);
   }
 }
 

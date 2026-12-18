@@ -414,6 +414,7 @@ export default function AdminPage() {
   const state = useAdminState();
   const [section, setSection] = useState<SectionKey>("overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
@@ -2106,6 +2107,35 @@ export default function AdminPage() {
         </span>
       </button>
 
+      {/* Sidebar collapse toggle */}
+      <button
+        type="button"
+        onClick={() => setSidebarCollapsed((c) => !c)}
+        aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+        className="admin-collapse-btn"
+        style={{
+          position: "fixed",
+          top: 16,
+          left: 68,
+          zIndex: 60,
+          width: 36,
+          height: 36,
+          placeItems: "center",
+          background: "var(--nav)",
+          border: "1px solid var(--line)",
+          borderRadius: 12,
+          cursor: "pointer",
+          backdropFilter: "blur(14px) saturate(1.4)",
+          WebkitBackdropFilter: "blur(14px) saturate(1.4)",
+        }}
+      >
+        <span style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+          <span style={{ display: "block", width: 18, height: 2, background: "var(--ink)", borderRadius: 1 }} />
+          <span style={{ display: "block", width: 14, height: 2, background: "var(--ink)", borderRadius: 1 }} />
+          <span style={{ display: "block", width: 18, height: 2, background: "var(--ink)", borderRadius: 1 }} />
+        </span>
+      </button>
+
       {sidebarOpen ? (
         <div
           onClick={() => setSidebarOpen(false)}
@@ -2121,22 +2151,22 @@ export default function AdminPage() {
           top: 0,
           left: 0,
           bottom: 0,
-          width: 260,
-          transition: "transform 320ms var(--ease-out)",
-          backdropFilter: "blur(20px) saturate(1.8)",
-          WebkitBackdropFilter: "blur(20px) saturate(1.8)",
-          background: "linear-gradient(135deg, rgba(255,255,255,.3), rgba(255,255,255,.1)",
-          borderRight: "1px solid rgba(255,255,255,.38)",
-          boxShadow: "inset 0 1px 0 rgba(255,255,255,.45), 0 8px 32px rgba(0,0,0,.1)",
+          width: sidebarCollapsed ? 72 : 260,
+          transition: "width 240ms var(--ease-out), transform 320ms var(--ease-out)",
+          backdropFilter: "blur(1px) saturate(1.8)",
+          WebkitBackdropFilter: "blur(1px) saturate(1.8)",
+          background: "rgba(255,255,255,.2)",
+          borderRight: "1px solid rgba(255,255,255,.35)",
+          boxShadow: "inset 0 1px 0 rgba(255,255,255,.4), 0 8px 32px rgba(0,0,0,.1)",
           zIndex: 100,
-          padding: 20,
+          padding: sidebarCollapsed ? 12 : 20,
           display: "flex",
           flexDirection: "column",
           gap: 16,
           overflowY: "auto",
         }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <span style={{ fontWeight: 800, fontSize: 15, letterSpacing: ".02em" }}>AYYAN ADMIN</span>
+          {!sidebarCollapsed ? <span style={{ fontWeight: 800, fontSize: 15, letterSpacing: ".02em" }}>AYYAN ADMIN</span> : null}
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
@@ -2178,8 +2208,8 @@ export default function AdminPage() {
                 }}
               >
                 <Icon size={18} aria-hidden />
-                {s.label}
-                {active ? <ChevronRight size={14} style={{ marginLeft: "auto" }} /> : null}
+                {!sidebarCollapsed ? s.label : null}
+                {active && !sidebarCollapsed ? <ChevronRight size={14} style={{ marginLeft: "auto" }} /> : null}
               </button>
             );
           })}
@@ -2205,12 +2235,11 @@ export default function AdminPage() {
               <LogOut size={15} aria-hidden /> Sign out
             </button>
           </div>
-          <p className="muted" style={{ fontSize: 11, margin: "10px 0 0" }}>Version 1.0 · Server-backed</p>
         </div>
       </aside>
 
       {/* Main */}
-      <main className="admin-main" style={{ padding: "96px 20px 120px", maxWidth: "100%" }}>
+      <main className="admin-main" style={{ padding: "96px 20px 120px", maxWidth: "100%", marginLeft: sidebarCollapsed ? 80 : 260, transition: "margin-left 240ms var(--ease-out)" }}>
         <div style={{ maxWidth: 1240, margin: "0 auto" }}>
           <div style={{ marginBottom: 24 }}>
             <h1 style={{ fontSize: "clamp(30px,4vw,44px)", margin: "0 0 6px" }}>Admin Centre</h1>
