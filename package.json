@@ -1,0 +1,32 @@
+{
+  "name": "ayan-motors",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "vite",
+    "dev:api": "node --watch server/index.mjs",
+    "build": "tsc && vite build",
+    "start": "node server/index.mjs",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "db:reset": "node server/db.mjs --reset"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "supabase": "^3.7.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.3"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
+    "framer-motion": "^15.0.3",
+    "lucide-react": "^1.92.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  }
+}
