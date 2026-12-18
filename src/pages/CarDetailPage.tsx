@@ -6,6 +6,7 @@ import { favourites } from "../store";
 import { waLink, type Car } from "../data";
 import { usePublishedVehicles, findPublishedVehicle } from "../adminStore";
 import { useApp } from "../context/AppContext";
+import { api, messageOf } from "../api";
 
 export default function CarDetailPage() {
   const { id } = useParams();
@@ -25,7 +26,23 @@ export default function CarDetailPage() {
 }
 
 function CarDetail({ car, allCars }: { car: Car; allCars: Car[] }) {
-  const { fmtPrice } = useApp();
+  const { fmtPrice, user, signedIn, showToast } = useApp();
+  const handleShowInterest = async () => {
+    if (!signedIn || !user) {
+      showToast("Sign in to show interest in this vehicle.");
+      return;
+    }
+    try {
+      await api<{ ok: boolean }>("/api/interest", {
+        method: "POST",
+        body: { carId: car.id, carName: car.name },
+      });
+      showToast("Interest recorded. Opening WhatsApp...");
+      window.open(waLink("Hello, I am " + user.name + " and I am interested in " + car.name + " (" + car.id + "). Please send me more details."), "_blank", "noopener");
+    } catch (err) {
+      showToast(messageOf(err, "Could not record your interest. Try again."));
+    }
+  };
   const [active, setActive] = useState(0);
   const saved = favourites.use().includes(car.id);
   /* Same body type first, then closest price. */
@@ -69,9 +86,15 @@ function CarDetail({ car, allCars }: { car: Car; allCars: Car[] }) {
           <p className="num" style={{ fontSize: 30, fontWeight: 700, margin: "0 0 2px" }}>{fmtPrice(car.price)}</p>
           <p className="muted small">Confirm taxes and delivery with us.</p>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <a className="btn btn-accent" href={waLink("Hello, I am interested in " + about + ".")} target="_blank" rel="noopener noreferrer">
-              <MessageCircle size={18} aria-hidden /> Ask on WhatsApp
-            </a>
+            {signedIn ? (
+              <button type="button" className="btn btn-accent" style={{ width: "100%", justifyContent: "center" }} onClick={() => handleShowInterest(car)}>
+                Show interest
+              </button>
+            ) : (
+              <a className="btn btn-accent" href={waLink("Hello, I am interested in " + about + ".")} target="_blank" rel="noopener noreferrer">
+                Ask on WhatsApp
+              </a>
+            )}
             <a className="btn btn-ghost" href={waLink("Hello, I would like to book a test drive of " + about + ".")} target="_blank" rel="noopener noreferrer">
               <CalendarClock size={18} aria-hidden /> Book a test drive
             </a>

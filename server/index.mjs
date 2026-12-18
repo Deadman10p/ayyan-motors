@@ -518,6 +518,28 @@ async function handlePublic(req, res, pathname) {
     return sendJson(res, 201, { id: record.id, status: record.status });
   }
 
+  if (req.method === "POST" && pathname === "/api/interest") {
+    const auth = await requireUser(req);
+    const body = await readBody(req);
+    const carId = body.carId; const carName = body.carName;
+    await db.update((draft) => {
+      draft.notifications.unshift({
+        id: newId("notif"),
+        title: "Vehicle interest",
+        message: auth.user.name + " (" + auth.user.email + ") is interested in " + carName + " (" + carId + ").",
+        channel: "in-app",
+        audience: "all",
+        status: "queued",
+        createdAt: new Date().toISOString(),
+      read: false,
+      readBy: [],
+    });
+    audit(draft, auth.user, "Vehicle interest", carName, auth.user.name + " showed interest in " + carName);
+    draft.audit = draft.audit.slice(0, 500);
+    });
+    return sendJson(res, 201, { ok: true });
+  }
+
   if (req.method === "POST" && pathname === "/api/feedback") {
     const auth = await getAuth(req);
     const body = await readBody(req);
