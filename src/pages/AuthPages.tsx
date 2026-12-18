@@ -38,7 +38,7 @@ function AuthShell({
           aria-label="Ayyan Motors"
         >
           <span className="auth-aside__mark">
-            <img src="/logo.svg" alt="" height={22} width={22} /> AYYAN MOTORS
+            <img src="/logo.svg" alt="" height={32} width={32} /> AYYAN MOTORS
           </span>
           <h2>{asideTitle}</h2>
           <p>{asideText}</p>
