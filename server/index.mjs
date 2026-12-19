@@ -93,7 +93,7 @@ function readBody(req) {
     let size = 0;
     req.on("data", (chunk) => {
       size += chunk.length;
-      if (size > 1_000_000) {
+      if (size > 10_000_000) {
         reject(new ApiError(413, "Request body is too large."));
         req.destroy();
         return;
