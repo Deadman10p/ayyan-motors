@@ -2078,35 +2078,6 @@ export default function AdminPage() {
         }
       `}</style>
 
-      {/* Mobile toggle */}
-      <button
-        type="button"
-        onClick={() => setSidebarOpen(true)}
-        aria-label="Open admin menu"
-        className="admin-menu-btn"
-        style={{
-          position: "fixed",
-          top: 16,
-          left: 16,
-          zIndex: 60,
-          width: 40,
-          height: 40,
-          placeItems: "center",
-          background: "var(--nav)",
-          border: "1px solid var(--line)",
-          borderRadius: 12,
-          cursor: "pointer",
-          backdropFilter: "blur(14px) saturate(1.4)",
-          WebkitBackdropFilter: "blur(14px) saturate(1.4)",
-        }}
-      >
-        <span style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-          <span style={{ display: "block", width: 18, height: 2, background: "var(--ink)", borderRadius: 1 }} />
-          <span style={{ display: "block", width: 14, height: 2, background: "var(--ink)", borderRadius: 1 }} />
-          <span style={{ display: "block", width: 18, height: 2, background: "var(--ink)", borderRadius: 1 }} />
-        </span>
-      </button>
-
       {/* Sidebar collapse toggle */}
       <button
         type="button"
@@ -2116,7 +2087,7 @@ export default function AdminPage() {
         style={{
           position: "fixed",
           top: 16,
-          left: 68,
+          left: 16,
           zIndex: 60,
           width: 36,
           height: 36,
@@ -2169,8 +2140,11 @@ export default function AdminPage() {
           {!sidebarCollapsed ? <span style={{ fontWeight: 800, fontSize: 15, letterSpacing: ".02em" }}>AYYAN ADMIN</span> : null}
           <button
             type="button"
-            onClick={() => setSidebarOpen(false)}
-            aria-label="Close menu"
+            onClick={() => {
+              setSidebarCollapsed((c) => !c);
+              setSidebarOpen(false);
+            }}
+            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
             style={{ background: "transparent", border: "none", cursor: "pointer", padding: 4 }}
           >
             <X size={20} aria-hidden />
@@ -2222,17 +2196,30 @@ export default function AdminPage() {
               to="/"
               onClick={() => setSidebarOpen(false)}
               className="btn btn-ghost"
-              style={{ padding: "8px 12px", fontSize: 13, minHeight: 38, justifyContent: "flex-start", textDecoration: "none" }}
+              style={{
+                padding: sidebarCollapsed ? "8px 0" : "8px 12px",
+                fontSize: 13,
+                minHeight: 38,
+                justifyContent: sidebarCollapsed ? "center" : "flex-start",
+                textDecoration: "none",
+              }}
+              title="View public site"
             >
-              <ExternalLink size={15} aria-hidden /> View public site
+              <ExternalLink size={15} aria-hidden /> {!sidebarCollapsed ? "View public site" : null}
             </Link>
             <button
               type="button"
               className="btn btn-ghost"
-              style={{ padding: "8px 12px", fontSize: 13, minHeight: 38, justifyContent: "flex-start" }}
+              style={{
+                padding: sidebarCollapsed ? "8px 0" : "8px 12px",
+                fontSize: 13,
+                minHeight: 38,
+                justifyContent: sidebarCollapsed ? "center" : "flex-start",
+              }}
               onClick={() => { void signOut(); }}
+              title="Sign out"
             >
-              <LogOut size={15} aria-hidden /> Sign out
+              <LogOut size={15} aria-hidden /> {!sidebarCollapsed ? "Sign out" : null}
             </button>
           </div>
         </div>
@@ -2338,13 +2325,48 @@ export default function AdminPage() {
 
           {vehicleStep === 4 ? (
             <>
-              <Field label="Photo URLs (one per line)">
+              <Field label="Vehicle photos">
+                <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={(e) => {
+                      const files = Array.from(e.target.files || []);
+                      const newPhotos = files
+                        .filter((f) => f.type.startsWith("image/"))
+                        .map((f) => {
+                          return new Promise((resolve) => {
+                            const reader = new FileReader();
+                            reader.onload = (e) => resolve(e.target?.result || "");
+                            reader.readAsDataURL(f);
+                          });
+                        });
+                      Promise.all(newPhotos).then((urls) => {
+                        const current = vehicleForm.photos || "";
+                        const allPhotos = [...new Set([...current.split("\n").filter(Boolean), ...urls.filter(Boolean)])];
+                        setVehicleForm({ ...vehicleForm, photos: allPhotos.join("\n") });
+                      });
+                    }}
+                    style={{ flex: 1, marginRight: 8 }}
+                  />
+                  <button
+                    type="button"
+                    style={{ padding: "6px 12px", fontSize: 13, background: "var(--nav)", border: "1px solid var(--line)", borderRadius: 8, cursor: "pointer" }}
+                    onClick={() => {
+                      const input = document.querySelector('input[type="file"]') as HTMLInputElement | null;
+                      input?.click();
+                    }}
+                  >
+                    Upload
+                  </button>
+                </div>
                 <textarea
                   className="field"
                   rows={4}
                   value={vehicleForm.photos}
                   onChange={(e) => setVehicleForm({ ...vehicleForm, photos: e.target.value })}
-                  placeholder="/images/cars/raptor-1.jpg"
+                  placeholder="/images/cars/raptor-1.jpg (one per line)"
                 />
               </Field>
               <Field label="Description">
@@ -2494,6 +2516,39 @@ export default function AdminPage() {
             </Field>
           </div>
           <Field label="Photo URL">
+            <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={(e) => {
+                  const files = Array.from(e.target.files || []);
+                  const newImages = files
+                    .filter((f) => f.type.startsWith("image/"))
+                    .map((f) => new Promise<string>((resolve) => {
+                      const reader = new FileReader();
+                      reader.onload = (e) => resolve(String(e.target?.result || ""));
+                      reader.readAsDataURL(f);
+                    }));
+                  Promise.all(newImages).then((urls) => {
+                    const current = productForm.images || "";
+                    const allImages = [...new Set([...current.split("\n").filter(Boolean), ...urls.filter(Boolean)])];
+                    setProductForm({ ...productForm, images: allImages.join("\n") });
+                  });
+                }}
+                style={{ flex: 1, marginRight: 8 }}
+              />
+              <button
+                type="button"
+                style={{ padding: "6px 12px", fontSize: 13, background: "var(--nav)", border: "1px solid var(--line)", borderRadius: 8, cursor: "pointer" }}
+                onClick={() => {
+                  const input = document.querySelector('input[type="file"]') as HTMLInputElement | null;
+                  input?.click();
+                }}
+              >
+                Upload
+              </button>
+            </div>
             <input className="field" value={productForm.images} onChange={(e) => setProductForm({ ...productForm, images: e.target.value })} placeholder="/images/cars/raptor-1.jpg" />
           </Field>
           <Field label="Description">
@@ -2542,8 +2597,41 @@ export default function AdminPage() {
               <input className="field" value={auctionForm.car} onChange={(e) => setAuctionForm({ ...auctionForm, car: e.target.value })} />
             </Field>
             <Field label="Photo URL">
-              <input className="field" value={auctionForm.image} onChange={(e) => setAuctionForm({ ...auctionForm, image: e.target.value })} placeholder="/images/cars/raptor-1.jpg" />
-            </Field>
+            <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={(e) => {
+                  const files = Array.from(e.target.files || []);
+                  const newImages = files
+                    .filter((f) => f.type.startsWith("image/"))
+                    .map((f) => new Promise<string>((resolve) => {
+                      const reader = new FileReader();
+                      reader.onload = (e) => resolve(String(e.target?.result || ""));
+                      reader.readAsDataURL(f);
+                    }));
+                  Promise.all(newImages).then((urls) => {
+                    const current = auctionForm.image || "";
+                    const allImages = [...new Set([...current.split("\n").filter(Boolean), ...urls.filter(Boolean)])];
+                    setAuctionForm({ ...auctionForm, image: allImages.join("\n") });
+                  });
+                }}
+                style={{ flex: 1, marginRight: 8 }}
+              />
+              <button
+                type="button"
+                style={{ padding: "6px 12px", fontSize: 13, background: "var(--nav)", border: "1px solid var(--line)", borderRadius: 8, cursor: "pointer" }}
+                onClick={() => {
+                  const input = document.querySelector('input[type="file"]') as HTMLInputElement | null;
+                  input?.click();
+                }}
+              >
+                Upload
+              </button>
+            </div>
+            <input className="field" value={auctionForm.image} onChange={(e) => setAuctionForm({ ...auctionForm, image: e.target.value })} placeholder="/images/cars/raptor-1.jpg" />
+          </Field>
             <Field label="Starting price (USD)">
               <input className="field num" type="number" value={auctionForm.startingPrice} onChange={(e) => setAuctionForm({ ...auctionForm, startingPrice: e.target.value })} />
             </Field>

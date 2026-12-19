@@ -29,7 +29,7 @@ export default function Navbar() {
   return (
     <header className={compact ? "site-header is-compact" : "site-header"}>
       <div className="wrap">
-        <nav className="site-nav glass liquid-glass" aria-label="Main" style={{ backdropFilter: "blur(1px) saturate(1.8)", WebkitBackdropFilter: "blur(1px) saturate(1.8)", background: "rgba(255,255,255,.2)" }}>
+        <nav className="site-nav glass liquid-glass" aria-label="Main" style={{ backdropFilter: "blur(1px) saturate(1.8) contrast(1.02)", WebkitBackdropFilter: "blur(1px) saturate(1.8) contrast(1.02)", background: "rgba(255,255,255,.2)", boxShadow: "inset 0 1px 1px rgba(255,255,255,.3), inset 0 -1px 1px rgba(255,255,255,.1), 0 8px 24px rgba(0,0,0,.18)" }}>
           <Link to="/" style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 800, letterSpacing: ".02em", fontSize: 17 }}>
             <img src="/logo.svg" alt="Ayyan Motors" height={32} width={32} style={{ display: "block" }} /> AYYAN <span style={{ color: "var(--accent)" }}>MOTORS</span>
           </Link>
@@ -42,7 +42,7 @@ export default function Navbar() {
               <NavLink to="/admin">Admin</NavLink>
             ) : null}
           </div>
-          <div className="nav-glow" style={{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none", zIndex: 0 }} />
+          <div className="nav-glow" style={{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none", zIndex: 0, background: "radial-gradient(120% 140% at 24% 18%, rgba(255,255,255,.18), rgba(255,255,255,.04) 60%, rgba(0,0,0,.06))", boxShadow: "inset 0 1px 1px rgba(255,255,255,.24), inset 0 -1px 1px rgba(255,255,255,.06)" }} />
 
           <div className="nav-actions" style={{ display: "flex", alignItems: "center", gap: 8, marginLeft: 6 }}>
             <label className="visually-hidden" htmlFor="cur">Currency</label>
