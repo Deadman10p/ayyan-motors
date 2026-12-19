@@ -201,6 +201,7 @@ type VehicleFormState = {
   color: string;
   price: string;
   oldPrice: string;
+  mainPhoto: string;
   photos: string;
   desc: string;
   availability: Availability;
@@ -223,6 +224,7 @@ const emptyVehicleForm: VehicleFormState = {
   color: "",
   price: "",
   oldPrice: "",
+  mainPhoto: "",
   photos: "",
   desc: "",
   availability: "available",
@@ -246,7 +248,8 @@ function vehicleToForm(v: Vehicle): VehicleFormState {
     color: v.color,
     price: String(v.price),
     oldPrice: v.oldPrice ? String(v.oldPrice) : "",
-    photos: v.gallery.map((g) => g.src).join("\n"),
+    mainPhoto: v.gallery[0]?.src || v.image || "",
+    photos: v.gallery.slice(1).map((g) => g.src).join("\n"),
     desc: v.desc,
     availability: v.availability,
     publication: v.publication,
@@ -270,7 +273,7 @@ function formToVehicleInput(f: VehicleFormState): VehicleInput {
     color: f.color.trim(),
     price: Number(f.price) || 0,
     oldPrice: f.oldPrice ? Number(f.oldPrice) : undefined,
-    photos: f.photos.split("\n").map((s) => s.trim()).filter(Boolean),
+    photos: [f.mainPhoto.trim(), ...f.photos.split("\n").map((s) => s.trim()).filter(Boolean)].filter(Boolean),
     desc: f.desc.trim(),
     availability: f.availability,
     publication: f.publication,
@@ -284,6 +287,7 @@ type ProductFormState = {
   category: string;
   brand: string;
   description: string;
+  mainImage: string;
   images: string;
   price: string;
   stock: string;
@@ -301,6 +305,7 @@ const emptyProductForm: ProductFormState = {
   category: "",
   brand: "",
   description: "",
+  mainImage: "",
   images: "",
   price: "",
   stock: "0",
@@ -319,7 +324,8 @@ function productToForm(p: Product): ProductFormState {
     category: p.category,
     brand: p.brand,
     description: p.note,
-    images: p.img,
+    mainImage: p.img,
+    images: "",
     price: String(p.price),
     stock: String(p.stock),
     lowStockThreshold: String(p.lowStockThreshold),
@@ -338,7 +344,7 @@ function formToProductInput(f: ProductFormState): ProductInput {
     category: f.category.trim(),
     brand: f.brand.trim(),
     description: f.description.trim(),
-    images: f.images.split("\n").map((s) => s.trim()).filter(Boolean),
+    images: [f.mainImage.trim(), ...f.images.split("\n").map((s) => s.trim()).filter(Boolean)].filter(Boolean),
     price: Number(f.price) || 0,
     stock: Number(f.stock) || 0,
     lowStockThreshold: Number(f.lowStockThreshold) || 0,
@@ -2325,7 +2331,29 @@ export default function AdminPage() {
 
           {vehicleStep === 4 ? (
             <>
-              <Field label="Vehicle photos">
+              <Field label="Main photo">
+                <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const f = (e.target.files || [])[0];
+                      if (!f || !f.type.startsWith("image/")) return;
+                      const reader = new FileReader();
+                      reader.onload = (ev) => setVehicleForm((prev) => ({ ...prev, mainPhoto: String(ev.target?.result || "") }));
+                      reader.readAsDataURL(f);
+                    }}
+                    style={{ flex: 1, marginRight: 8 }}
+                  />
+                </div>
+                <input
+                  className="field"
+                  value={vehicleForm.mainPhoto}
+                  onChange={(e) => setVehicleForm({ ...vehicleForm, mainPhoto: e.target.value })}
+                  placeholder="/images/cars/raptor-1.jpg (main/cover)"
+                />
+              </Field>
+              <Field label="Sub-pictures">
                 <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
                   <input
                     type="file"
@@ -2350,23 +2378,13 @@ export default function AdminPage() {
                     }}
                     style={{ flex: 1, marginRight: 8 }}
                   />
-                  <button
-                    type="button"
-                    style={{ padding: "6px 12px", fontSize: 13, background: "var(--nav)", border: "1px solid var(--line)", borderRadius: 8, cursor: "pointer" }}
-                    onClick={() => {
-                      const input = document.querySelector('input[type="file"]') as HTMLInputElement | null;
-                      input?.click();
-                    }}
-                  >
-                    Upload
-                  </button>
                 </div>
                 <textarea
                   className="field"
                   rows={4}
                   value={vehicleForm.photos}
                   onChange={(e) => setVehicleForm({ ...vehicleForm, photos: e.target.value })}
-                  placeholder="/images/cars/raptor-1.jpg (one per line)"
+                  placeholder="/images/cars/raptor-2.jpg (one per line)"
                 />
               </Field>
               <Field label="Description">
@@ -2515,7 +2533,24 @@ export default function AdminPage() {
               <input className="field" value={productForm.dimensions} onChange={(e) => setProductForm({ ...productForm, dimensions: e.target.value })} />
             </Field>
           </div>
-          <Field label="Photo URL">
+          <Field label="Main picture">
+            <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const f = (e.target.files || [])[0];
+                  if (!f || !f.type.startsWith("image/")) return;
+                  const reader = new FileReader();
+                  reader.onload = (ev) => setProductForm((prev) => ({ ...prev, mainImage: String(ev.target?.result || "") }));
+                  reader.readAsDataURL(f);
+                }}
+                style={{ flex: 1, marginRight: 8 }}
+              />
+            </div>
+            <input className="field" value={productForm.mainImage} onChange={(e) => setProductForm({ ...productForm, mainImage: e.target.value })} placeholder="/images/cars/raptor-1.jpg (main/cover)" />
+          </Field>
+          <Field label="Sub-pictures">
             <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
               <input
                 type="file"
@@ -2538,18 +2573,8 @@ export default function AdminPage() {
                 }}
                 style={{ flex: 1, marginRight: 8 }}
               />
-              <button
-                type="button"
-                style={{ padding: "6px 12px", fontSize: 13, background: "var(--nav)", border: "1px solid var(--line)", borderRadius: 8, cursor: "pointer" }}
-                onClick={() => {
-                  const input = document.querySelector('input[type="file"]') as HTMLInputElement | null;
-                  input?.click();
-                }}
-              >
-                Upload
-              </button>
             </div>
-            <input className="field" value={productForm.images} onChange={(e) => setProductForm({ ...productForm, images: e.target.value })} placeholder="/images/cars/raptor-1.jpg" />
+            <textarea className="field" rows={3} value={productForm.images} onChange={(e) => setProductForm({ ...productForm, images: e.target.value })} placeholder="/images/cars/raptor-2.jpg (one per line)" />
           </Field>
           <Field label="Description">
             <textarea className="field" rows={3} value={productForm.description} onChange={(e) => setProductForm({ ...productForm, description: e.target.value })} />
@@ -2596,41 +2621,22 @@ export default function AdminPage() {
             <Field label="Vehicle">
               <input className="field" value={auctionForm.car} onChange={(e) => setAuctionForm({ ...auctionForm, car: e.target.value })} />
             </Field>
-            <Field label="Photo URL">
+            <Field label="Main picture">
             <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
               <input
                 type="file"
                 accept="image/*"
-                multiple
                 onChange={(e) => {
-                  const files = Array.from(e.target.files || []);
-                  const newImages = files
-                    .filter((f) => f.type.startsWith("image/"))
-                    .map((f) => new Promise<string>((resolve) => {
-                      const reader = new FileReader();
-                      reader.onload = (e) => resolve(String(e.target?.result || ""));
-                      reader.readAsDataURL(f);
-                    }));
-                  Promise.all(newImages).then((urls) => {
-                    const current = auctionForm.image || "";
-                    const allImages = [...new Set([...current.split("\n").filter(Boolean), ...urls.filter(Boolean)])];
-                    setAuctionForm({ ...auctionForm, image: allImages.join("\n") });
-                  });
+                  const f = (e.target.files || [])[0];
+                  if (!f || !f.type.startsWith("image/")) return;
+                  const reader = new FileReader();
+                  reader.onload = (ev) => setAuctionForm((prev) => ({ ...prev, image: String(ev.target?.result || "") }));
+                  reader.readAsDataURL(f);
                 }}
                 style={{ flex: 1, marginRight: 8 }}
               />
-              <button
-                type="button"
-                style={{ padding: "6px 12px", fontSize: 13, background: "var(--nav)", border: "1px solid var(--line)", borderRadius: 8, cursor: "pointer" }}
-                onClick={() => {
-                  const input = document.querySelector('input[type="file"]') as HTMLInputElement | null;
-                  input?.click();
-                }}
-              >
-                Upload
-              </button>
             </div>
-            <input className="field" value={auctionForm.image} onChange={(e) => setAuctionForm({ ...auctionForm, image: e.target.value })} placeholder="/images/cars/raptor-1.jpg" />
+            <input className="field" value={auctionForm.image} onChange={(e) => setAuctionForm({ ...auctionForm, image: e.target.value })} placeholder="/images/cars/raptor-1.jpg (main/cover)" />
           </Field>
             <Field label="Starting price (USD)">
               <input className="field num" type="number" value={auctionForm.startingPrice} onChange={(e) => setAuctionForm({ ...auctionForm, startingPrice: e.target.value })} />
