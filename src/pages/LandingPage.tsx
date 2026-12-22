@@ -273,17 +273,17 @@ export default function LandingPage() {
               <p style={{ fontSize: 15, margin: "10px 0 0", color: sub }}>From browsing to delivery, step by step.</p>
             </motion.div>
 
-            <motion.div style={{ opacity: entryOpacity, y: entryY, width: "100%", maxWidth: 1100, display: "flex", flexDirection: "column", gap: 32, alignItems: "center" }}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, flexWrap: "wrap" }}>
+            <motion.div style={{ opacity: entryOpacity, y: entryY, width: "100%", maxWidth: 1100, display: "flex", flexDirection: isMobile ? "column" : "column", gap: 32, alignItems: "center", position: "relative", minHeight: isMobile ? 260 : undefined }}>
+              <div style={isMobile ? { position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, flexWrap: "wrap" } : { display: "flex", alignItems: "center", justifyContent: "center", gap: 6, flexWrap: "wrap" }}>
                 {orderSteps.map((step, i) => (
                   <FlowStep key={step.label} step={step} index={i} total={orderSteps.length} railSmooth={railSmooth} ink={ink} sub={sub} isMobile={isMobile} />
                 ))}
               </div>
 
-              <div style={{ width: "100%", height: 1, background: "var(--line)", maxWidth: 900 }} />
+              {!isMobile && <div style={{ width: "100%", height: 1, background: "var(--line)", maxWidth: 900 }} />}
 
-              <div>
-                <p style={{ fontSize: 13, fontWeight: 700, letterSpacing: ".22em", textTransform: "uppercase", color: "var(--accent)", margin: "0 0 14px", textAlign: "center" }}>Other services</p>
+              <div style={isMobile ? { position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: "100%" } : undefined}>
+                {!isMobile && <p style={{ fontSize: 13, fontWeight: 700, letterSpacing: ".22em", textTransform: "uppercase", color: "var(--accent)", margin: "0 0 14px", textAlign: "center" }}>Other services</p>}
                 <div style={{ display: "flex", alignItems: "stretch", justifyContent: "center", gap: 12, flexWrap: "wrap" }}>
                   {services.map((s, i) => (
                     <ServiceCard key={s.to} s={s} index={i} railSmooth={railSmooth} ink={ink} sub={sub} isMobile={isMobile} />
