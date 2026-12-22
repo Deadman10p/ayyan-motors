@@ -616,6 +616,15 @@ function serveFile(res, filePath, status = 200) {
   fs.createReadStream(filePath).pipe(res);
 }
 
+function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function tryStatic(req, res, pathname) {
   if (!fs.existsSync(DIST)) return false;
   if (req.method !== "GET" && req.method !== "HEAD") return false;
@@ -664,6 +673,37 @@ async function handleRequest(req, res) {
         (await (pathname.startsWith("/api/admin/") ? handleAdmin(req, res, pathname) : false));
       if (!handled) return sendJson(res, 404, { error: "API endpoint not found." });
       return;
+    }
+
+    // Vehicle detail pages: inject OpenGraph meta tags so social previews show the car image.
+    const carMatch = pathname.match(/^\/car\/([^/]+)\/?$/);
+    if (carMatch && fs.existsSync(path.join(DIST, "index.html"))) {
+      const id = decodeURIComponent(carMatch[1]);
+      const content = await publicContent();
+      const car = content.vehicles.find((v) => v.id === id);
+      if (car) {
+        const origin = (req.headers["x-forwarded-proto"] || "https") + "://" + (req.headers.host || ("localhost:" + PORT));
+        const imgSrc = (car.gallery && car.gallery[0] && car.gallery[0].src) || car.image;
+        const imgUrl = imgSrc && imgSrc.startsWith("http") ? imgSrc : origin + (imgSrc && imgSrc.startsWith("/") ? imgSrc : "/" + (imgSrc || ""));
+        const title = car.name + " — Ayyan Motors";
+        const desc = (car.desc || "").slice(0, 160) || (car.name + " available at Ayyan Motors.");
+        let html = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
+        const meta =
+          '    <meta property="og:type" content="website" />\n' +
+          '    <meta property="og:title" content="' + escapeHtml(title) + '" />\n' +
+          '    <meta property="og:description" content="' + escapeHtml(desc) + '" />\n' +
+          '    <meta property="og:image" content="' + escapeHtml(imgUrl) + '" />\n' +
+          '    <meta property="og:url" content="' + escapeHtml(origin + pathname) + '" />\n' +
+          '    <meta name="twitter:card" content="summary_large_image" />\n' +
+          '    <meta name="twitter:title" content="' + escapeHtml(title) + '" />\n' +
+          '    <meta name="twitter:description" content="' + escapeHtml(desc) + '" />\n' +
+          '    <meta name="twitter:image" content="' + escapeHtml(imgUrl) + '" />\n' +
+          '    <title>' + escapeHtml(title) + '</title>';
+        html = html.replace("</head>", meta + "\n  </head>");
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
+        res.end(html);
+        return;
+      }
     }
 
     if (tryStatic(req, res, pathname)) return;

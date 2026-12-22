@@ -1,14 +1,34 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Heart } from "lucide-react";
+import { ArrowRight, Heart, Share2 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { comparison, favourites } from "../store";
 import type { Car } from "../data";
 
 export default function CarCard({ car, compare = false }: { car: Car; compare?: boolean }) {
-  const { fmtPrice } = useApp();
+  const { fmtPrice, showToast } = useApp();
   const saved = favourites.use().includes(car.id);
   const picked = comparison.use().includes(car.id);
   const to = "/car/" + car.id;
+  const handleShare = async (e: { preventDefault: () => void; stopPropagation: () => void }) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const url = window.location.origin + to;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: car.name, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        showToast("Link copied. Share it on social media.");
+      }
+    } catch {
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast("Link copied. Share it on social media.");
+      } catch {
+        showToast("Could not copy the link.");
+      }
+    }
+  };
   return (
     <article className="car-card">
       <Link to={to} className="car-card__media" tabIndex={-1} aria-hidden>
@@ -29,6 +49,9 @@ export default function CarCard({ car, compare = false }: { car: Car; compare?: 
         <p className="num car-card__price">{fmtPrice(car.price)}</p>
         <div className="car-card__foot">
           <Link to={to} className="text-link">View details <ArrowRight size={15} aria-hidden /></Link>
+          <button type="button" className="icon-btn" aria-label={"Share " + car.name} onClick={handleShare} style={{ marginLeft: "auto" }}>
+            <Share2 size={16} aria-hidden />
+          </button>
           {compare ? (
             <label className="check"><input type="checkbox" checked={picked} onChange={() => comparison.toggle(car.id)} /> Compare</label>
           ) : null}

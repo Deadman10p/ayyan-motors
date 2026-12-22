@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, CalendarClock, ChevronLeft, ChevronRight, Heart, Phone } from "lucide-react";
+import { ArrowLeft, CalendarClock, ChevronLeft, ChevronRight, Heart, Phone, Share2 } from "lucide-react";
 import CarCard from "../components/CarCard";
 import { favourites } from "../store";
 import { waLink, type Car } from "../data";
@@ -27,6 +27,24 @@ export default function CarDetailPage() {
 
 function CarDetail({ car, allCars }: { car: Car; allCars: Car[] }) {
   const { fmtPrice, user, signedIn, showToast } = useApp();
+  const handleShare = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: car.name, text: car.desc, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        showToast("Link copied. Share it on social media.");
+      }
+    } catch {
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast("Link copied. Share it on social media.");
+      } catch {
+        showToast("Could not copy the link.");
+      }
+    }
+  };
   const handleShowInterest = async () => {
     if (!signedIn || !user) {
       showToast("Sign in to show interest in this vehicle.");
@@ -98,6 +116,9 @@ function CarDetail({ car, allCars }: { car: Car; allCars: Car[] }) {
             <a className="btn btn-ghost" href={waLink("Hello, I would like to book a test drive of " + about + ".")} target="_blank" rel="noopener noreferrer">
               <CalendarClock size={18} aria-hidden /> Book a test drive
             </a>
+            <button type="button" className="btn btn-ghost" onClick={handleShare}>
+              <Share2 size={18} aria-hidden /> Share this car
+            </button>
             <a className="btn btn-ghost" href="tel:+256702994484"><Phone size={18} aria-hidden /> +256 702 994 484</a>
             <button type="button" className="text-link" style={{ justifyContent: "center" }} aria-pressed={saved} onClick={() => favourites.toggle(car.id)}>
               <Heart size={17} aria-hidden fill={saved ? "currentColor" : "none"} /> {saved ? "Saved" : "Save this vehicle"}
