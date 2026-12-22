@@ -33,6 +33,7 @@ h1, h2, h3 { text-wrap: balance; }
 .nav-links a.active::after { transform: scaleX(1); }
 .nav-actions { padding-left: 14px; border-left: 1px solid var(--line); }
 @media (max-width: 1000px) { .nav-links { display: none !important; } .menu-btn { display: grid !important; place-items: center; } .nav-actions { margin-left: auto !important; border-left: 0; padding-left: 0; } }
+@media (max-width: 768px) { .site-header-wrap { padding-left: 0 !important; padding-right: 0 !important; max-width: 100% !important; margin: 0 !important; } .site-nav { border-radius: 12px; } .site-header { top: 6px; left: 0; right: 0; } }
 .nav-menu { background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: var(--r-card); animation: drop 200ms var(--ease-out); }
 @keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
 
