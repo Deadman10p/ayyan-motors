@@ -29,23 +29,34 @@ const services = [
   { to: "/auctions", title: "Auctions", text: "Apply to bid. Winners are contacted on WhatsApp.", Icon: Gavel },
 ];
 
-function FlowStep({ step, index, total, railSmooth, ink, sub }: {
+function FlowStep({ step, index, total, railSmooth, ink, sub, isMobile }: {
   step: { label: string; Icon: any };
   index: number;
   total: number;
   railSmooth: any;
   ink: string;
   sub: string;
+  isMobile?: boolean;
 }) {
   const Icon = step.Icon;
-  const entryStart = 0.05 + index * 0.05;
-  const entryEnd = entryStart + 0.1;
+  let entryStart: number;
+  let entryEnd: number;
+  let fadeStart = 0.9;
+  if (isMobile) {
+    entryStart = 0 + index * 0.05;
+    entryEnd = entryStart + 0.15;
+    fadeStart = 0.45;
+  } else {
+    entryStart = 0.05 + index * 0.05;
+    entryEnd = entryStart + 0.1;
+    fadeStart = 0.9;
+  }
   const opacity = useTransform(railSmooth, (v: number) => {
     let o = 0;
     if (v >= entryEnd) o = 1;
     else if (v >= entryStart) o = (v - entryStart) / (entryEnd - entryStart);
-    if (v >= 0.9) {
-      const t = (v - 0.9) / 0.1;
+    if (v >= fadeStart) {
+      const t = (v - fadeStart) / (1 - fadeStart);
       o = o * (1 - Math.min(1, t));
     }
     return Math.max(0, Math.min(1, o));
@@ -54,8 +65,8 @@ function FlowStep({ step, index, total, railSmooth, ink, sub }: {
     let yv = 40;
     if (v >= entryEnd) yv = 0;
     else if (v >= entryStart) yv = 40 * (1 - (v - entryStart) / (entryEnd - entryStart));
-    if (v >= 0.9) {
-      const t = (v - 0.9) / 0.1;
+    if (v >= fadeStart) {
+      const t = (v - fadeStart) / (1 - fadeStart);
       yv = yv - 20 * Math.min(1, t);
     }
     return yv;
@@ -71,22 +82,33 @@ function FlowStep({ step, index, total, railSmooth, ink, sub }: {
   );
 }
 
-function ServiceCard({ s, index, railSmooth, ink, sub }: {
+function ServiceCard({ s, index, railSmooth, ink, sub, isMobile }: {
   s: { to: string; title: string; text: string; Icon: any };
   index: number;
   railSmooth: any;
   ink: string;
   sub: string;
+  isMobile?: boolean;
 }) {
   const Icon = s.Icon;
-  const entryStart = 0.32 + index * 0.06;
-  const entryEnd = entryStart + 0.1;
+  let entryStart: number;
+  let entryEnd: number;
+  let fadeStart = 0.92;
+  if (isMobile) {
+    entryStart = 0.5 + index * 0.05;
+    entryEnd = entryStart + 0.15;
+    fadeStart = 0.95;
+  } else {
+    entryStart = 0.32 + index * 0.06;
+    entryEnd = entryStart + 0.1;
+    fadeStart = 0.92;
+  }
   const opacity = useTransform(railSmooth, (v: number) => {
     let o = 0;
     if (v >= entryEnd) o = 1;
     else if (v >= entryStart) o = (v - entryStart) / (entryEnd - entryStart);
-    if (v >= 0.92) {
-      const t = (v - 0.92) / 0.08;
+    if (v >= fadeStart) {
+      const t = (v - fadeStart) / (1 - fadeStart);
       o = o * (1 - Math.min(1, t));
     }
     return Math.max(0, Math.min(1, o));
@@ -95,8 +117,8 @@ function ServiceCard({ s, index, railSmooth, ink, sub }: {
     let yv = 40;
     if (v >= entryEnd) yv = 0;
     else if (v >= entryStart) yv = 40 * (1 - (v - entryStart) / (entryEnd - entryStart));
-    if (v >= 0.92) {
-      const t = (v - 0.92) / 0.08;
+    if (v >= fadeStart) {
+      const t = (v - fadeStart) / (1 - fadeStart);
       yv = yv - 20 * Math.min(1, t);
     }
     return yv;
@@ -122,6 +144,13 @@ function ServiceCard({ s, index, railSmooth, ink, sub }: {
 export default function LandingPage() {
   const { dark } = useApp();
   const salesCars = usePublishedVehicles();
+
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  useEffect(() => {
+    const handler = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener("resize", handler);
+    return () => window.removeEventListener("resize", handler);
+  }, []);
 
   const lightSlides = ["/cars-hero/bmw-day.jpg", "/cars-hero/mercedes-day.jpg", "/cars-hero/gwagon-day.jpg"];
   const darkSlides = ["/cars-hero/bmw-night.jpg", "/cars-hero/mercedes-night.jpg", "/cars-hero/gwagon-night.jpg"];
@@ -247,7 +276,7 @@ export default function LandingPage() {
             <motion.div style={{ opacity: entryOpacity, y: entryY, width: "100%", maxWidth: 1100, display: "flex", flexDirection: "column", gap: 32, alignItems: "center" }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, flexWrap: "wrap" }}>
                 {orderSteps.map((step, i) => (
-                  <FlowStep key={step.label} step={step} index={i} total={orderSteps.length} railSmooth={railSmooth} ink={ink} sub={sub} />
+                  <FlowStep key={step.label} step={step} index={i} total={orderSteps.length} railSmooth={railSmooth} ink={ink} sub={sub} isMobile={isMobile} />
                 ))}
               </div>
 
@@ -257,7 +286,7 @@ export default function LandingPage() {
                 <p style={{ fontSize: 13, fontWeight: 700, letterSpacing: ".22em", textTransform: "uppercase", color: "var(--accent)", margin: "0 0 14px", textAlign: "center" }}>Other services</p>
                 <div style={{ display: "flex", alignItems: "stretch", justifyContent: "center", gap: 12, flexWrap: "wrap" }}>
                   {services.map((s, i) => (
-                    <ServiceCard key={s.to} s={s} index={i} railSmooth={railSmooth} ink={ink} sub={sub} />
+                    <ServiceCard key={s.to} s={s} index={i} railSmooth={railSmooth} ink={ink} sub={sub} isMobile={isMobile} />
                   ))}
                 </div>
               </div>
