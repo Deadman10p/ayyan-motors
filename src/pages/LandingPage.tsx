@@ -38,14 +38,14 @@ function FlowStep({ step, index, total, railSmooth, ink, sub }: {
   sub: string;
 }) {
   const Icon = step.Icon;
-  const entryStart = 0.05 + index * 0.07;
-  const entryEnd = entryStart + 0.12;
+  const entryStart = 0.05 + index * 0.05;
+  const entryEnd = entryStart + 0.1;
   const opacity = useTransform(railSmooth, (v: number) => {
     let o = 0;
     if (v >= entryEnd) o = 1;
     else if (v >= entryStart) o = (v - entryStart) / (entryEnd - entryStart);
-    if (v >= 0.85) {
-      const t = (v - 0.85) / 0.13;
+    if (v >= 0.9) {
+      const t = (v - 0.9) / 0.1;
       o = o * (1 - Math.min(1, t));
     }
     return Math.max(0, Math.min(1, o));
@@ -54,8 +54,8 @@ function FlowStep({ step, index, total, railSmooth, ink, sub }: {
     let yv = 40;
     if (v >= entryEnd) yv = 0;
     else if (v >= entryStart) yv = 40 * (1 - (v - entryStart) / (entryEnd - entryStart));
-    if (v >= 0.85) {
-      const t = (v - 0.85) / 0.13;
+    if (v >= 0.9) {
+      const t = (v - 0.9) / 0.1;
       yv = yv - 20 * Math.min(1, t);
     }
     return yv;
@@ -79,14 +79,14 @@ function ServiceCard({ s, index, railSmooth, ink, sub }: {
   sub: string;
 }) {
   const Icon = s.Icon;
-  const entryStart = 0.12 + index * 0.06;
-  const entryEnd = entryStart + 0.12;
+  const entryStart = 0.32 + index * 0.06;
+  const entryEnd = entryStart + 0.1;
   const opacity = useTransform(railSmooth, (v: number) => {
     let o = 0;
     if (v >= entryEnd) o = 1;
     else if (v >= entryStart) o = (v - entryStart) / (entryEnd - entryStart);
-    if (v >= 0.85) {
-      const t = (v - 0.85) / 0.13;
+    if (v >= 0.92) {
+      const t = (v - 0.92) / 0.08;
       o = o * (1 - Math.min(1, t));
     }
     return Math.max(0, Math.min(1, o));
@@ -95,8 +95,8 @@ function ServiceCard({ s, index, railSmooth, ink, sub }: {
     let yv = 40;
     if (v >= entryEnd) yv = 0;
     else if (v >= entryStart) yv = 40 * (1 - (v - entryStart) / (entryEnd - entryStart));
-    if (v >= 0.85) {
-      const t = (v - 0.85) / 0.13;
+    if (v >= 0.92) {
+      const t = (v - 0.92) / 0.08;
       yv = yv - 20 * Math.min(1, t);
     }
     return yv;
@@ -156,8 +156,9 @@ export default function LandingPage() {
 
   const railHeadOpacity = useTransform(railSmooth, [0, 0.16], [0, 1]);
   const railHeadY = useTransform(railSmooth, [0, 0.2], [44, 0]);
-  const entryY = useTransform(railSmooth, [0, 0.28], [-120, 0]);
-  const entryOpacity = useTransform(railSmooth, [0, 0.18], [0, 1]);
+  /* Individual groups animate on their own timelines; the shared container stays visible. */
+  const entryY = useTransform(railSmooth, [0, 1], [0, 0]);
+  const entryOpacity = useTransform(railSmooth, [0, 1], [1, 1]);
 
   const onMouseMove = (e: React.MouseEvent) => {
     mx.set((e.clientX / window.innerWidth - 0.5) * 2);
