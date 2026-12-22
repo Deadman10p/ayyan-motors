@@ -34,7 +34,7 @@ export default function Navbar() {
             <img src="/logo.svg" alt="Ayyan Motors" height={32} width={32} style={{ display: "block" }} /> AYYAN <span style={{ color: "var(--accent)" }}>MOTORS</span>
           </Link>
 
-          <div style={{ display: "flex", gap: 16, marginLeft: "auto" }} className="nav-links">
+          <div style={{ display: "flex", gap: 16, marginLeft: "auto", color: dark ? "#000" : "var(--ink)" }} className="nav-links">
             {links.map((l) => (
               <NavLink key={l.to} to={l.to}>{l.label}</NavLink>
             ))}

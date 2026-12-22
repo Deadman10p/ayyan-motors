@@ -1,19 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion, useScroll, useTransform, useSpring, useMotionValue, useMotionValueEvent, MotionValue } from "framer-motion";
-import { ArrowRight, Gavel } from "lucide-react";
+import { motion, AnimatePresence, useScroll, useTransform, useSpring, useMotionValue } from "framer-motion";
+import { ArrowRight, Gavel, Search, Eye, Heart, CalendarClock, Truck, KeyRound, Store, Wrench } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { usePublishedVehicles } from "../adminStore";
 import CarCard from "../components/CarCard";
-import dayLot from "../assets/lot-day.jpg";
-import nightLot from "../assets/lot-night.jpg";
-
-const destinations = [
-  { to: "/showroom", title: "Showroom", text: "Trucks, SUVs, a van and an ambulance, photographed in detail.", photo: "gclass" },
-  { to: "/marketplace", title: "Marketplace", text: "Apply to list your car as a private seller or affiliate.", photo: "chr" },
-  { to: "/accessories", title: "Accessories", text: "Tell us your car and the part you need.", photo: "hiace" },
-  { to: "/auctions", title: "Auctions", text: "Apply to bid. Winners are contacted on WhatsApp.", photo: "raptor" },
-];
 
 const headlightGlows = [
   { left: "13%", top: "71%", size: 120 },
@@ -23,50 +14,122 @@ const headlightGlows = [
   { left: "86%", top: "70%", size: 110 },
 ];
 
-/*
-  One item from the 3D carousel example:
-  a 3D frame with a front face and two side faces (left and right).
-  The frame turns in 3D: the item in the centre faces you flat,
-  items to its left turn one way, items to its right turn the other way.
-  Images can be placed in the front face later.
-*/
-function CarouselItem({
-  index,
-  pos,
-  itemW,
-  itemH,
-}: {
+const orderSteps = [
+  { label: "Browse vehicles", Icon: Search },
+  { label: "View details", Icon: Eye },
+  { label: "Show interest", Icon: Heart },
+  { label: "Test drive", Icon: CalendarClock },
+  { label: "Delivery", Icon: Truck },
+];
+
+const services = [
+  { to: "/showroom", title: "Showroom", text: "Trucks, SUVs, a van and an ambulance, photographed in detail.", Icon: KeyRound },
+  { to: "/marketplace", title: "Marketplace", text: "Apply to list your car as a private seller or affiliate.", Icon: Store },
+  { to: "/accessories", title: "Accessories", text: "Tell us your car and the part you need.", Icon: Wrench },
+  { to: "/auctions", title: "Auctions", text: "Apply to bid. Winners are contacted on WhatsApp.", Icon: Gavel },
+];
+
+function FlowStep({ step, index, total, railSmooth, ink, sub }: {
+  step: { label: string; Icon: any };
   index: number;
-  pos: MotionValue<number>;
-  itemW: number;
-  itemH: number;
+  total: number;
+  railSmooth: any;
+  ink: string;
+  sub: string;
 }) {
-  const d = destinations[index];
-  const rotateY = useTransform(pos, (v) => {
-    const diff = Math.max(-1, Math.min(1, index - v));
-    return -40 * diff;
+  const Icon = step.Icon;
+  const entryStart = 0.05 + index * 0.07;
+  const entryEnd = entryStart + 0.12;
+  const opacity = useTransform(railSmooth, (v: number) => {
+    let o = 0;
+    if (v >= entryEnd) o = 1;
+    else if (v >= entryStart) o = (v - entryStart) / (entryEnd - entryStart);
+    if (v >= 0.85) {
+      const t = (v - 0.85) / 0.13;
+      o = o * (1 - Math.min(1, t));
+    }
+    return Math.max(0, Math.min(1, o));
+  });
+  const y = useTransform(railSmooth, (v: number) => {
+    let yv = 40;
+    if (v >= entryEnd) yv = 0;
+    else if (v >= entryStart) yv = 40 * (1 - (v - entryStart) / (entryEnd - entryStart));
+    if (v >= 0.85) {
+      const t = (v - 0.85) / 0.13;
+      yv = yv - 20 * Math.min(1, t);
+    }
+    return yv;
   });
   return (
-    <div className="carousel__slider__item" style={{ width: itemW, height: itemH }}>
-      <motion.div className="item__3d-frame" style={{ rotateY, transformPerspective: 1200 }}>
-        <div className="item__3d-frame__box item__3d-frame__box--front">
-          <Link to={d.to} style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", padding: itemW < 260 ? 18 : 24, color: "inherit" }}>
-            <img src={"/images/cars/" + d.photo + "-1.jpg"} alt="" style={{ width: "100%", flex: "1 1 0", minHeight: 0, objectFit: "cover", borderRadius: 10 }} />
-            <h3 style={{ fontSize: 24, margin: "14px 0 6px" }}>{d.title}</h3>
-            <p style={{ fontSize: 15, lineHeight: 1.5, margin: 0, opacity: 0.85 }}>{d.text}</p>
-            <span style={{ marginTop: 12, fontSize: 14, fontWeight: 700, color: "var(--accent)" }}>Open {d.title.toLowerCase()} <ArrowRight size={15} aria-hidden style={{ verticalAlign: "-2px" }} /></span>
-          </Link>
-        </div>
-        <div className="item__3d-frame__box item__3d-frame__box--left" aria-hidden />
-        <div className="item__3d-frame__box item__3d-frame__box--right" aria-hidden />
-      </motion.div>
-    </div>
+    <motion.div style={{ opacity, y, display: "flex", alignItems: "center", gap: 10 }}>
+      <div className="glass" style={{ borderRadius: 16, padding: "14px 18px", display: "flex", flexDirection: "column", alignItems: "center", gap: 8, minWidth: 110, color: ink }}>
+        <Icon size={22} aria-hidden style={{ color: "var(--accent)" }} />
+        <span style={{ fontSize: 13, fontWeight: 600, textAlign: "center" }}>{step.label}</span>
+      </div>
+      {index < total - 1 ? <ArrowRight size={20} aria-hidden style={{ color: sub, flexShrink: 0 }} /> : null}
+    </motion.div>
+  );
+}
+
+function ServiceCard({ s, index, railSmooth, ink, sub }: {
+  s: { to: string; title: string; text: string; Icon: any };
+  index: number;
+  railSmooth: any;
+  ink: string;
+  sub: string;
+}) {
+  const Icon = s.Icon;
+  const entryStart = 0.12 + index * 0.06;
+  const entryEnd = entryStart + 0.12;
+  const opacity = useTransform(railSmooth, (v: number) => {
+    let o = 0;
+    if (v >= entryEnd) o = 1;
+    else if (v >= entryStart) o = (v - entryStart) / (entryEnd - entryStart);
+    if (v >= 0.85) {
+      const t = (v - 0.85) / 0.13;
+      o = o * (1 - Math.min(1, t));
+    }
+    return Math.max(0, Math.min(1, o));
+  });
+  const y = useTransform(railSmooth, (v: number) => {
+    let yv = 40;
+    if (v >= entryEnd) yv = 0;
+    else if (v >= entryStart) yv = 40 * (1 - (v - entryStart) / (entryEnd - entryStart));
+    if (v >= 0.85) {
+      const t = (v - 0.85) / 0.13;
+      yv = yv - 20 * Math.min(1, t);
+    }
+    return yv;
+  });
+  return (
+    <motion.div style={{ opacity, y }}>
+      <Link
+        to={s.to}
+        className="glass"
+        style={{ borderRadius: 16, padding: "14px 18px", display: "flex", flexDirection: "column", gap: 6, minWidth: 150, color: ink, textDecoration: "none" }}
+      >
+        <span style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+          <Icon size={22} aria-hidden style={{ color: "var(--accent)" }} />
+          <ArrowRight size={14} aria-hidden style={{ opacity: 0.7 }} />
+        </span>
+        <h3 style={{ fontSize: 18, margin: "6px 0 2px", fontFamily: "var(--serif)" }}>{s.title}</h3>
+        <p style={{ fontSize: 12, lineHeight: 1.4, margin: 0, opacity: 0.82, color: sub }}>{s.text}</p>
+      </Link>
+    </motion.div>
   );
 }
 
 export default function LandingPage() {
   const { dark } = useApp();
   const salesCars = usePublishedVehicles();
+
+  const lightSlides = ["/cars-hero/bmw-day.jpg", "/cars-hero/mercedes-day.jpg", "/cars-hero/gwagon-day.jpg"];
+  const darkSlides = ["/cars-hero/bmw-night.jpg", "/cars-hero/mercedes-night.jpg", "/cars-hero/gwagon-night.jpg"];
+  const [slide, setSlide] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setSlide((s) => (s + 1) % lightSlides.length), 5000);
+    return () => clearInterval(id);
+  }, [lightSlides.length]);
   const rootRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
 
@@ -87,46 +150,14 @@ export default function LandingPage() {
   const heroTextY = useTransform(smooth, [0, 0.18], [0, -70]);
   const shadeOpacity = useTransform(smooth, [0.25, 0.7], [0.45, 0.82]);
 
-  /* Scroll-driven 3D carousel (from the supplied example).
-     The carousel comes in from above first, then scrolling moves
-     the row sideways, one item at a time, until it is done.
-     After it is done, the page continues to the footer. */
+  /* Scroll-driven section: title + flow + services. */
   const { scrollYProgress: railProgress } = useScroll({ target: railRef, offset: ["start start", "end end"] });
   const railSmooth = useSpring(railProgress, { stiffness: 70, damping: 24, mass: 0.5 });
 
-  const [size, setSize] = useState({ itemW: 320, itemH: 380 });
-  useEffect(() => {
-    const onResize = () => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      setSize({
-        itemW: Math.max(260, Math.min(340, w * 0.25)),
-        itemH: Math.max(320, Math.min(430, h * 0.5)),
-      });
-    };
-    onResize();
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
-
-  const trackW = size.itemW * destinations.length;
-
-  /* Entry from above: the whole carousel drops down into the screen. */
-  const entryY = useTransform(railSmooth, [0, 0.28], [-460, 0]);
-  const entryRotateX = useTransform(railSmooth, [0, 0.28], [48, 0]);
-  const entryOpacity = useTransform(railSmooth, [0, 0.18], [0, 1]);
   const railHeadOpacity = useTransform(railSmooth, [0, 0.16], [0, 1]);
   const railHeadY = useTransform(railSmooth, [0, 0.2], [44, 0]);
-
-  /* Sideways move after entry: pos goes 0 to last item, in item steps. */
-  const pos = useTransform(railSmooth, [0.28, 0.97], [0, destinations.length - 1]);
-  const trackX = useTransform(pos, (v) => {
-    const vw = typeof window !== "undefined" ? window.innerWidth : 1200;
-    return vw / 2 - size.itemW / 2 - v * size.itemW;
-  });
-
-  const [active, setActive] = useState(0);
-  useMotionValueEvent(pos, "change", (v) => setActive(Math.round(v)));
+  const entryY = useTransform(railSmooth, [0, 0.28], [-120, 0]);
+  const entryOpacity = useTransform(railSmooth, [0, 0.18], [0, 1]);
 
   const onMouseMove = (e: React.MouseEvent) => {
     mx.set((e.clientX / window.innerWidth - 0.5) * 2);
@@ -149,17 +180,19 @@ export default function LandingPage() {
         aria-hidden
       >
         <motion.div style={{ scale: heroScale, y: heroY, position: "absolute", inset: -30 }}>
-          <motion.div style={{ x: imgMouseX, y: imgMouseY, width: "100%", height: "100%" }}>
-            <img
-              src={dayLot}
-              alt=""
-              style={{ width: "100%", height: "100%", objectFit: "cover", position: "absolute", inset: 0, opacity: dark ? 0 : 1, transition: "opacity 900ms ease" }}
-            />
-            <img
-              src={nightLot}
-              alt=""
-              style={{ width: "100%", height: "100%", objectFit: "cover", position: "absolute", inset: 0, opacity: dark ? 1 : 0, transition: "opacity 900ms ease" }}
-            />
+          <motion.div style={{ x: imgMouseX, y: imgMouseY, width: "100%", height: "100%", position: "relative" }}>
+            <AnimatePresence mode="sync">
+              <motion.img
+                key={`${dark ? "dark" : "light"}-${slide}`}
+                src={dark ? darkSlides[slide] : lightSlides[slide]}
+                alt=""
+                style={{ width: "100%", height: "100%", objectFit: "cover", position: "absolute", inset: 0 }}
+                initial={{ opacity: 0, scale: 1.08 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 1.04 }}
+                transition={{ opacity: { duration: 1.2 }, scale: { duration: 6, ease: "easeOut" } }}
+              />
+            </AnimatePresence>
           </motion.div>
         </motion.div>
 
@@ -203,48 +236,31 @@ export default function LandingPage() {
           </motion.div>
         </section>
 
-        {/*
-          3D CAROUSEL — comes down from above, then moves sideways on scroll.
-          The item in the centre faces flat. Items left and right turn in 3D.
-          When the last item is reached, scrolling continues to the footer.
-          Images can be placed in the front face of each item later.
-        */}
-        <section ref={railRef} style={{ height: "340vh", position: "relative" }} aria-label="Where to go">
-          <div style={{ position: "sticky", top: 0, height: "100vh", overflow: "hidden", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-            <motion.div style={{ opacity: railHeadOpacity, y: railHeadY, textAlign: "center", padding: "0 20px", zIndex: 3, color: ink }}>
-              <h2 style={{ fontFamily: "var(--serif)", fontSize: "clamp(32px,4.5vw,54px)", margin: 0 }}>Where to?</h2>
+        <section ref={railRef} style={{ height: "340vh", position: "relative" }} aria-label="Ordering process and services">
+          <div style={{ position: "sticky", top: 0, height: "100vh", overflow: "hidden", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 32, padding: "0 20px" }}>
+            <motion.div style={{ opacity: railHeadOpacity, y: railHeadY, textAlign: "center", color: ink }}>
+              <h2 style={{ fontFamily: "var(--serif)", fontSize: "clamp(32px,4.5vw,54px)", margin: 0 }}>How it works</h2>
+              <p style={{ fontSize: 15, margin: "10px 0 0", color: sub }}>From browsing to delivery, step by step.</p>
             </motion.div>
 
-            <motion.div
-              style={{ y: entryY, rotateX: entryRotateX, opacity: entryOpacity, width: "100%", marginTop: 18, perspective: 1200 }}
-              className="carousel__body"
-            >
-              <motion.div
-                className="carousel__slider"
-                style={{ x: trackX, width: trackW, transformStyle: "preserve-3d" }}
-              >
-                {destinations.map((d, i) => (
-                  <CarouselItem key={d.to} index={i} pos={pos} itemW={size.itemW} itemH={size.itemH} />
+            <motion.div style={{ opacity: entryOpacity, y: entryY, width: "100%", maxWidth: 1100, display: "flex", flexDirection: "column", gap: 32, alignItems: "center" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, flexWrap: "wrap" }}>
+                {orderSteps.map((step, i) => (
+                  <FlowStep key={step.label} step={step} index={i} total={orderSteps.length} railSmooth={railSmooth} ink={ink} sub={sub} />
                 ))}
-              </motion.div>
-            </motion.div>
+              </div>
 
-            <div style={{ display: "flex", gap: 10, alignItems: "center", justifyContent: "center", flexWrap: "wrap", padding: "0 16px", marginTop: 18 }} aria-label="Carousel position">
-              {destinations.map((d, i) => (
-                <span
-                  key={d.to}
-                  aria-current={i === active}
-                  style={{
-                    fontSize: 13, fontWeight: i === active ? 800 : 500,
-                    color: i === active ? ink : sub,
-                    opacity: i === active ? 1 : 0.75,
-                    transition: "opacity 200ms ease",
-                  }}
-                >
-                  {d.title}{i < destinations.length - 1 ? " \u00b7" : ""}
-                </span>
-              ))}
-            </div>
+              <div style={{ width: "100%", height: 1, background: "var(--line)", maxWidth: 900 }} />
+
+              <div>
+                <p style={{ fontSize: 13, fontWeight: 700, letterSpacing: ".22em", textTransform: "uppercase", color: "var(--accent)", margin: "0 0 14px", textAlign: "center" }}>Other services</p>
+                <div style={{ display: "flex", alignItems: "stretch", justifyContent: "center", gap: 12, flexWrap: "wrap" }}>
+                  {services.map((s, i) => (
+                    <ServiceCard key={s.to} s={s} index={i} railSmooth={railSmooth} ink={ink} sub={sub} />
+                  ))}
+                </div>
+              </div>
+            </motion.div>
           </div>
         </section>
 
