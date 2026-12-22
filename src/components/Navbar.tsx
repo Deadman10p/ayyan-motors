@@ -29,7 +29,8 @@ export default function Navbar() {
   return (
     <header className={compact ? "site-header is-compact" : "site-header"}>
       <div className="wrap">
-        <nav className="site-nav glass liquid-glass" aria-label="Main" style={{ backdropFilter: "blur(1px) saturate(1.8) contrast(1.02)", WebkitBackdropFilter: "blur(1px) saturate(1.8) contrast(1.02)", background: "rgba(255,255,255,.2)", boxShadow: "inset 0 1px 1px rgba(255,255,255,.3), inset 0 -1px 1px rgba(255,255,255,.1), 0 8px 24px rgba(0,0,0,.18)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <nav className="site-nav glass liquid-glass" aria-label="Main" style={{ flex: 1, backdropFilter: "blur(1px) saturate(1.8) contrast(1.02)", WebkitBackdropFilter: "blur(1px) saturate(1.8) contrast(1.02)", background: "rgba(255,255,255,.2)", boxShadow: "inset 0 1px 1px rgba(255,255,255,.3), inset 0 -1px 1px rgba(255,255,255,.1), 0 8px 24px rgba(0,0,0,.18)" }}>
           <Link to="/" style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 800, letterSpacing: ".02em", fontSize: 17 }}>
             <img src="/logo.svg" alt="Ayyan Motors" height={32} width={32} style={{ display: "block" }} /> AYYAN <span style={{ color: "var(--accent)" }}>MOTORS</span>
           </Link>
@@ -94,18 +95,19 @@ export default function Navbar() {
               </button>
             )}
 
-            <button
-              type="button"
-              aria-label={open ? "Close menu" : "Open menu"}
-              aria-expanded={open}
-              onClick={() => setOpen((o) => !o)}
-              style={{ background: "transparent", border: "none", cursor: "pointer", display: "none" }}
-              className="menu-btn"
-            >
-              {open ? <X size={22} aria-hidden /> : <Menu size={22} aria-hidden />}
-            </button>
           </div>
         </nav>
+        <button
+          type="button"
+          aria-label={open ? "Close menu" : "Open menu"}
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          style={{ background: "transparent", border: "1px solid var(--line)", borderRadius: 12, width: 44, height: 44, display: "none", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 }}
+          className="menu-btn"
+        >
+          {open ? <X size={22} aria-hidden /> : <Menu size={22} aria-hidden />}
+        </button>
+        </div>
 
         <style>{`@media (max-width: 480px){ nav[aria-label=Main]{ gap:6px !important; } nav[aria-label=Main] > a{ font-size:13px !important; gap:4px !important; white-space:nowrap; flex-shrink:0; } #cur{ max-width:54px !important; font-size:13px; } .menu-btn{ padding:0; width:28px; } .nav-actions{ gap:4px !important; margin-left:auto !important; } .nav-actions svg.lucide-coins, .nav-actions button[aria-label=Basket]{ display:none !important; } .nav-actions .btn{ padding:6px 10px !important; min-height:36px; white-space:nowrap; font-size:13px; } .nav-actions .icon-btn{ width:36px; height:36px; } } @media (max-width: 360px){ nav[aria-label=Main] > a{ font-size:0 !important; } }`}</style>
 
