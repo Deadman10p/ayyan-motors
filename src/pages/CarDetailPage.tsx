@@ -119,7 +119,7 @@ function CarDetail({ car, allCars }: { car: Car; allCars: Car[] }) {
             <button type="button" className="btn btn-ghost" onClick={handleShare}>
               <Share2 size={18} aria-hidden /> Share this car
             </button>
-            <a className="btn btn-ghost" href="tel:+256702994484"><Phone size={18} aria-hidden /> +256 702 994 484</a>
+            <a className="btn btn-ghost" href="tel:+256758659633"><Phone size={18} aria-hidden /> +256 758 659 633</a>
             <button type="button" className="text-link" style={{ justifyContent: "center" }} aria-pressed={saved} onClick={() => favourites.toggle(car.id)}>
               <Heart size={17} aria-hidden fill={saved ? "currentColor" : "none"} /> {saved ? "Saved" : "Save this vehicle"}
             </button>

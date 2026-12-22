@@ -174,7 +174,7 @@ export default function FeedbackPage() {
             </p>
             <p className="muted small" style={{ display: "flex", gap: 8, margin: "0 0 10px" }}>
               <Phone size={16} aria-hidden style={{ flexShrink: 0, marginTop: 2 }} />
-              <span><a href="tel:+256702994484">+256 702 994 484</a><br /><a href="tel:+256787551514">+256 787 551 514</a></span>
+              <span><a href="tel:+256758659633">+256 758 659 633</a><br /><a href="tel:+256787551514">+256 787 551 514</a></span>
             </p>
             <p className="muted small" style={{ display: "flex", gap: 8, margin: "0 0 10px" }}>
               <Mail size={16} aria-hidden style={{ flexShrink: 0, marginTop: 2 }} />

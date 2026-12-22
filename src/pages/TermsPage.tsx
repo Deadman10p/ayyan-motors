@@ -15,8 +15,7 @@ export default function TermsPage() {
         <h2>1. Who we are</h2>
         <p>
           This site is operated by Ayyan Motors Ltd ("Ayyan Motors", "we", "us"), Rubaga Road, Access
-          Building, Rm 302, Kampala, Uganda. You can contact us at{" "}
-          <a href="mailto:info@ayanmotors.com">info@ayanmotors.com</a> or on +256 702 994 484.
+          Building, Rm 302, Kampala, Uganda. You can contact us at{" "}<a href="mailto:info@ayanmotors.com">info@ayanmotors.com</a> or on +256 758 659 633.
         </p>
 
         <h2>2. Accounts</h2>

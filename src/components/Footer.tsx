@@ -28,8 +28,8 @@ export default function Footer() {
             <nav aria-label="Contact links">
               <p style={{ fontWeight: 700, margin: "0 0 10px" }}>Contact</p>
               <p style={{ margin: "0 0 6px" }}><a href="mailto:info@ayanmotors.com">Contact Us</a></p>
-              <p style={{ margin: "0 0 6px" }}><a href="https://wa.me/256702994484" target="_blank" rel="noopener noreferrer">WhatsApp Inquiry</a></p>
-              <p style={{ margin: "0 0 4px" }}><a href="tel:+256702994484">+256 702 994 484</a></p>
+              <p style={{ margin: "0 0 6px" }}><a href="https://wa.me/256758659633" target="_blank" rel="noopener noreferrer">WhatsApp Inquiry</a></p>
+              <p style={{ margin: "0 0 4px" }}><a href="tel:+256758659633">+256 758 659 633</a></p>
               <p style={{ margin: "0 0 4px" }}><a href="tel:+256787551514">+256 787 551 514</a></p>
               <p style={{ margin: "0 0 4px" }}><a href="tel:+256758659633">+256 758 659 633</a></p>
             </nav>

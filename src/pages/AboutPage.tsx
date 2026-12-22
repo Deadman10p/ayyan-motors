@@ -32,7 +32,7 @@ export default function AboutPage() {
       <section className="panel" style={{ padding: 24, marginTop: 18 }} aria-labelledby="visit-h">
         <h2 id="visit-h" style={{ fontSize: 28, margin: "0 0 12px" }}>Visit us</h2>
         <p className="muted" style={{ display: "flex", gap: 8, margin: "0 0 8px" }}><MapPin size={17} aria-hidden /> Rubaga Road, Access Building, Rm 302, Kampala</p>
-        <p className="muted" style={{ display: "flex", gap: 8, margin: "0 0 8px" }}><Phone size={17} aria-hidden /> <span><a href="tel:+256702994484">+256 702 994 484</a> · <a href="tel:+256787551514">+256 787 551 514</a> · <a href="tel:+256758659633">+256 758 659 633</a></span></p>
+        <p className="muted" style={{ display: "flex", gap: 8, margin: "0 0 8px" }}><Phone size={17} aria-hidden /> <span><a href="tel:+256758659633">+256 758 659 633</a> · <a href="tel:+256702994484">+256 702 994 484</a> · <a href="tel:+256787551514">+256 787 551 514</a></span></p>
         <p className="muted" style={{ display: "flex", gap: 8, margin: "0 0 18px" }}><Mail size={17} aria-hidden /> <a href="mailto:info@ayanmotors.com">info@ayanmotors.com</a></p>
         <Link className="btn btn-accent" to="/vehicles">Browse vehicles <ArrowRight size={17} aria-hidden /></Link>
       </section>

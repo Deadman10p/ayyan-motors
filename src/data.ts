@@ -21,7 +21,7 @@ export type Car = {
   desc: string;
 };
 
-export const WHATSAPP = "256702994484";
+export const WHATSAPP = "256758659633";
 export const waLink = (text: string) => "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(text);
 
 /* Photos live in public/images/cars/<slug>-<n>.jpg. Photo 1 is the cover. */
