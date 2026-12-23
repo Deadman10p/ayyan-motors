@@ -33,10 +33,10 @@ export default async function handler(req, res) {
   if (!car || !fs.existsSync(path.join(DIST, "index.html"))) {
     // Fall back to the SPA shell with default OG tags so previews still render.
     if (fs.existsSync(path.join(DIST, "index.html"))) {
-      const origin = (req.headers["x-forwarded-proto"] || "https") + "://" + (req.headers.host || "localhost");
+      const origin = (process.env.VERCEL_PROJECT_PRODUCTION_URL || req.headers["x-forwarded-proto"] || "https") + "://" + (req.headers.host || "localhost");
       const fallbackTitle = "Ayyan Motors — Cars, Marketplace, Auctions";
       const fallbackDesc = "Ayyan Motors: new cars, a seller marketplace, accessories and live auctions.";
-      const fallbackImg = origin + "/images/cars/raptor-1.jpg";
+      const fallbackImg = (process.env.VERCEL_PROJECT_PRODUCTION_URL || origin) + "/images/cars/raptor-1.jpg";
       let html = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
       const fallbackMeta =
         '    <meta property="og:type" content="website" />\n' +
@@ -64,9 +64,17 @@ export default async function handler(req, res) {
     return;
   }
 
-  const origin = (req.headers["x-forwarded-proto"] || "https") + "://" + (req.headers.host || "localhost");
+  const origin = (process.env.VERCEL_PROJECT_PRODUCTION_URL || req.headers["x-forwarded-proto"] || "https") + "://" + (req.headers.host || "localhost");
   const imgSrc = (car.gallery && car.gallery[0] && car.gallery[0].src) || car.image;
-  const imgUrl = imgSrc && imgSrc.startsWith("http") ? imgSrc : origin + (imgSrc && imgSrc.startsWith("/") ? imgSrc : "/" + (imgSrc || ""));
+  // Build the full image URL; always use production domain so social crawlers see a valid host.
+let imgUrl;
+if (imgSrc && imgSrc.startsWith("http")) {
+  imgUrl = imgSrc;
+} else if (process.env.VERCEL_PROJECT_PRODUCTION_URL && imgSrc) {
+  imgUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL + imgSrc;
+} else {
+  imgUrl = origin + (imgSrc && imgSrc.startsWith("/") ? imgSrc : "/" + (imgSrc || ""));
+}
   const title = car.name + " — Ayyan Motors";
   const desc = (car.desc || "").slice(0, 160) || (car.name + " available at Ayyan Motors.");
   const imgAlt = car.name + " — Ayyan Motors vehicle preview";

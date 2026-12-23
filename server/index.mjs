@@ -682,9 +682,17 @@ async function handleRequest(req, res) {
       const content = await publicContent();
       const car = content.vehicles.find((v) => v.id === id);
       if (car) {
-        const origin = (req.headers["x-forwarded-proto"] || "https") + "://" + (req.headers.host || ("localhost:" + PORT));
+        const origin = (process.env.VERCEL_PROJECT_PRODUCTION_URL || req.headers["x-forwarded-proto"] || "https") + "://" + (req.headers.host || ("localhost:" + PORT));
         const imgSrc = (car.gallery && car.gallery[0] && car.gallery[0].src) || car.image;
-        const imgUrl = imgSrc && imgSrc.startsWith("http") ? imgSrc : origin + (imgSrc && imgSrc.startsWith("/") ? imgSrc : "/" + (imgSrc || ""));
+        // Build the full image URL; always use production domain so social crawlers see a valid host.
+        let imgUrl;
+        if (imgSrc && imgSrc.startsWith("http")) {
+          imgUrl = imgSrc;
+        } else if (process.env.VERCEL_PROJECT_PRODUCTION_URL && imgSrc) {
+          imgUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL + imgSrc;
+        } else {
+          imgUrl = origin + (imgSrc && imgSrc.startsWith("/") ? imgSrc : "/" + (imgSrc || ""));
+        }
         const title = car.name + " — Ayyan Motors";
         const desc = (car.desc || "").slice(0, 160) || (car.name + " available at Ayyan Motors.");
         let html = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
@@ -713,11 +721,12 @@ async function handleRequest(req, res) {
         return;
       }
       // Car not found: serve base page with default fallback image so previews still work.
-      const origin = (req.headers["x-forwarded-proto"] || "https") + "://" + (req.headers.host || ("localhost:" + PORT));
+      const origin = (process.env.VERCEL_PROJECT_PRODUCTION_URL || req.headers["x-forwarded-proto"] || "https") + "://" + (req.headers.host || ("localhost:" + PORT));
       let fallbackHtml = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
       const fallbackTitle = "Ayyan Motors — Cars, Marketplace, Auctions";
       const fallbackDesc = "Ayyan Motors: new cars, a seller marketplace, accessories and live auctions.";
-      const fallbackImg = origin + "/images/cars/raptor-1.jpg";
+      // Fallback image always uses the production domain so crawlers never hit a preview-deployment host.
+const fallbackImg = (process.env.VERCEL_PROJECT_PRODUCTION_URL || origin) + "/images/cars/raptor-1.jpg";
       const fallbackMeta =
         '    <meta property="og:type" content="website" />\n' +
         '    <meta property="og:title" content="' + escapeHtml(fallbackTitle) + '" />\n' +
@@ -742,10 +751,11 @@ async function handleRequest(req, res) {
 
     // Home page: inject default OpenGraph meta tags so the site has a preview.
     if (pathname === "/" && fs.existsSync(path.join(DIST, "index.html"))) {
-      const origin = (req.headers["x-forwarded-proto"] || "https") + "://" + (req.headers.host || ("localhost:" + PORT));
+      const origin = (process.env.VERCEL_PROJECT_PRODUCTION_URL || req.headers["x-forwarded-proto"] || "https") + "://" + (req.headers.host || ("localhost:" + PORT));
       const defaultTitle = "Ayyan Motors — Cars, Marketplace, Auctions";
       const defaultDesc = "Ayyan Motors: new cars, a seller marketplace, accessories and live auctions.";
-      const defaultImg = origin + "/images/cars/raptor-1.jpg";
+      // Fallback image always uses the production domain so crawlers never hit a preview-deployment host.
+const defaultImg = (process.env.VERCEL_PROJECT_PRODUCTION_URL || origin) + "/images/cars/raptor-1.jpg";
       let html = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
       const defaultMeta =
         '    <meta property="og:type" content="website" />\n' +
