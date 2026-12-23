@@ -3,8 +3,8 @@
   "outputDirectory": "dist",
   "framework": "vite",
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/[...path]" },
-    { "source": "/car/:id", "destination": "/api/car-og?id=:id" }
+    { "source": "/car/:id", "destination": "/api/car-og?id=:id" },
+    { "source": "/api/(.*)", "destination": "/api/[...path]" }
   ],
   "env": {
     "NODE_ENV": "production"

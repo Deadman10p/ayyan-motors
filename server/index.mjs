@@ -688,22 +688,85 @@ async function handleRequest(req, res) {
         const title = car.name + " — Ayyan Motors";
         const desc = (car.desc || "").slice(0, 160) || (car.name + " available at Ayyan Motors.");
         let html = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
+        // Use the car's main image as the preview; fall back to a default site image if missing.
+        const previewImg = (imgUrl && imgUrl.startsWith("http") ? imgUrl : origin + (imgSrc && imgSrc.startsWith("/") ? imgSrc : "/" + (imgSrc || "images/cars/raptor-1.jpg")));
+        const imgAlt = car.name + " — Ayyan Motors vehicle preview";
         const meta =
           '    <meta property="og:type" content="website" />\n' +
           '    <meta property="og:title" content="' + escapeHtml(title) + '" />\n' +
           '    <meta property="og:description" content="' + escapeHtml(desc) + '" />\n' +
-          '    <meta property="og:image" content="' + escapeHtml(imgUrl) + '" />\n' +
+          '    <meta property="og:image" content="' + escapeHtml(previewImg) + '" />\n' +
+          '    <meta property="og:image:width" content="810" />\n' +
+          '    <meta property="og:image:height" content="1080" />\n' +
+          '    <meta property="og:image:type" content="image/jpeg" />\n' +
+          '    <meta property="og:image:alt" content="' + escapeHtml(imgAlt) + '" />\n' +
           '    <meta property="og:url" content="' + escapeHtml(origin + pathname) + '" />\n' +
           '    <meta name="twitter:card" content="summary_large_image" />\n' +
           '    <meta name="twitter:title" content="' + escapeHtml(title) + '" />\n' +
           '    <meta name="twitter:description" content="' + escapeHtml(desc) + '" />\n' +
-          '    <meta name="twitter:image" content="' + escapeHtml(imgUrl) + '" />\n' +
+          '    <meta name="twitter:image" content="' + escapeHtml(previewImg) + '" />\n' +
+          '    <meta name="twitter:image:alt" content="' + escapeHtml(imgAlt) + '" />\n' +
           '    <title>' + escapeHtml(title) + '</title>';
         html = html.replace("</head>", meta + "\n  </head>");
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
         res.end(html);
         return;
       }
+      // Car not found: serve base page with default fallback image so previews still work.
+      const origin = (req.headers["x-forwarded-proto"] || "https") + "://" + (req.headers.host || ("localhost:" + PORT));
+      let fallbackHtml = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
+      const fallbackTitle = "Ayyan Motors — Cars, Marketplace, Auctions";
+      const fallbackDesc = "Ayyan Motors: new cars, a seller marketplace, accessories and live auctions.";
+      const fallbackImg = origin + "/images/cars/raptor-1.jpg";
+      const fallbackMeta =
+        '    <meta property="og:type" content="website" />\n' +
+        '    <meta property="og:title" content="' + escapeHtml(fallbackTitle) + '" />\n' +
+        '    <meta property="og:description" content="' + escapeHtml(fallbackDesc) + '" />\n' +
+        '    <meta property="og:image" content="' + escapeHtml(fallbackImg) + '" />\n' +
+        '    <meta property="og:image:width" content="810" />\n' +
+        '    <meta property="og:image:height" content="1080" />\n' +
+        '    <meta property="og:image:type" content="image/jpeg" />\n' +
+        '    <meta property="og:image:alt" content="Ayyan Motors default preview" />\n' +
+        '    <meta property="og:url" content="' + escapeHtml(origin + pathname) + '" />\n' +
+        '    <meta name="twitter:card" content="summary_large_image" />\n' +
+        '    <meta name="twitter:title" content="' + escapeHtml(fallbackTitle) + '" />\n' +
+        '    <meta name="twitter:description" content="' + escapeHtml(fallbackDesc) + '" />\n' +
+        '    <meta name="twitter:image" content="' + escapeHtml(fallbackImg) + '" />\n' +
+        '    <meta name="twitter:image:alt" content="Ayyan Motors default preview" />\n' +
+        '    <title>' + escapeHtml(fallbackTitle) + '</title>';
+      fallbackHtml = fallbackHtml.replace("</head>", fallbackMeta + "\n  </head>");
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
+      res.end(fallbackHtml);
+      return;
+    }
+
+    // Home page: inject default OpenGraph meta tags so the site has a preview.
+    if (pathname === "/" && fs.existsSync(path.join(DIST, "index.html"))) {
+      const origin = (req.headers["x-forwarded-proto"] || "https") + "://" + (req.headers.host || ("localhost:" + PORT));
+      const defaultTitle = "Ayyan Motors — Cars, Marketplace, Auctions";
+      const defaultDesc = "Ayyan Motors: new cars, a seller marketplace, accessories and live auctions.";
+      const defaultImg = origin + "/images/cars/raptor-1.jpg";
+      let html = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
+      const defaultMeta =
+        '    <meta property="og:type" content="website" />\n' +
+        '    <meta property="og:title" content="' + escapeHtml(defaultTitle) + '" />\n' +
+        '    <meta property="og:description" content="' + escapeHtml(defaultDesc) + '" />\n' +
+        '    <meta property="og:image" content="' + escapeHtml(defaultImg) + '" />\n' +
+        '    <meta property="og:image:width" content="810" />\n' +
+        '    <meta property="og:image:height" content="1080" />\n' +
+        '    <meta property="og:image:type" content="image/jpeg" />\n' +
+        '    <meta property="og:image:alt" content="Ayyan Motors default preview" />\n' +
+        '    <meta property="og:url" content="' + escapeHtml(origin) + '" />\n' +
+        '    <meta name="twitter:card" content="summary_large_image" />\n' +
+        '    <meta name="twitter:title" content="' + escapeHtml(defaultTitle) + '" />\n' +
+        '    <meta name="twitter:description" content="' + escapeHtml(defaultDesc) + '" />\n' +
+        '    <meta name="twitter:image" content="' + escapeHtml(defaultImg) + '" />\n' +
+        '    <meta name="twitter:image:alt" content="Ayyan Motors default preview" />\n' +
+        '    <title>' + escapeHtml(defaultTitle) + '</title>';
+      html = html.replace("</head>", defaultMeta + "\n  </head>");
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
+      res.end(html);
+      return;
     }
 
     if (tryStatic(req, res, pathname)) return;

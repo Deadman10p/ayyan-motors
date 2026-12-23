@@ -31,10 +31,31 @@ export default async function handler(req, res) {
   }
 
   if (!car || !fs.existsSync(path.join(DIST, "index.html"))) {
-    // Fall back to the plain SPA shell.
+    // Fall back to the SPA shell with default OG tags so previews still render.
     if (fs.existsSync(path.join(DIST, "index.html"))) {
-      const html = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      const origin = (req.headers["x-forwarded-proto"] || "https") + "://" + (req.headers.host || "localhost");
+      const fallbackTitle = "Ayyan Motors — Cars, Marketplace, Auctions";
+      const fallbackDesc = "Ayyan Motors: new cars, a seller marketplace, accessories and live auctions.";
+      const fallbackImg = origin + "/images/cars/raptor-1.jpg";
+      let html = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
+      const fallbackMeta =
+        '    <meta property="og:type" content="website" />\n' +
+        '    <meta property="og:title" content="' + escapeHtml(fallbackTitle) + '" />\n' +
+        '    <meta property="og:description" content="' + escapeHtml(fallbackDesc) + '" />\n' +
+        '    <meta property="og:image" content="' + escapeHtml(fallbackImg) + '" />\n' +
+        '    <meta property="og:image:width" content="810" />\n' +
+        '    <meta property="og:image:height" content="1080" />\n' +
+        '    <meta property="og:image:type" content="image/jpeg" />\n' +
+        '    <meta property="og:image:alt" content="Ayyan Motors default preview" />\n' +
+        '    <meta property="og:url" content="' + escapeHtml(origin + (id ? "/car/" + id : "")) + '" />\n' +
+        '    <meta name="twitter:card" content="summary_large_image" />\n' +
+        '    <meta name="twitter:title" content="' + escapeHtml(fallbackTitle) + '" />\n' +
+        '    <meta name="twitter:description" content="' + escapeHtml(fallbackDesc) + '" />\n' +
+        '    <meta name="twitter:image" content="' + escapeHtml(fallbackImg) + '" />\n' +
+        '    <meta name="twitter:image:alt" content="Ayyan Motors default preview" />\n' +
+        '    <title>' + escapeHtml(fallbackTitle) + '</title>';
+      html = html.replace("</head>", fallbackMeta + "\n  </head>");
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
       res.end(html);
       return;
     }
@@ -48,6 +69,7 @@ export default async function handler(req, res) {
   const imgUrl = imgSrc && imgSrc.startsWith("http") ? imgSrc : origin + (imgSrc && imgSrc.startsWith("/") ? imgSrc : "/" + (imgSrc || ""));
   const title = car.name + " — Ayyan Motors";
   const desc = (car.desc || "").slice(0, 160) || (car.name + " available at Ayyan Motors.");
+  const imgAlt = car.name + " — Ayyan Motors vehicle preview";
 
   let html = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
   const meta =
@@ -55,11 +77,16 @@ export default async function handler(req, res) {
     '    <meta property="og:title" content="' + escapeHtml(title) + '" />\n' +
     '    <meta property="og:description" content="' + escapeHtml(desc) + '" />\n' +
     '    <meta property="og:image" content="' + escapeHtml(imgUrl) + '" />\n' +
+    '    <meta property="og:image:width" content="810" />\n' +
+    '    <meta property="og:image:height" content="1080" />\n' +
+    '    <meta property="og:image:type" content="image/jpeg" />\n' +
+    '    <meta property="og:image:alt" content="' + escapeHtml(imgAlt) + '" />\n' +
     '    <meta property="og:url" content="' + escapeHtml(origin + "/car/" + id) + '" />\n' +
     '    <meta name="twitter:card" content="summary_large_image" />\n' +
     '    <meta name="twitter:title" content="' + escapeHtml(title) + '" />\n' +
     '    <meta name="twitter:description" content="' + escapeHtml(desc) + '" />\n' +
     '    <meta name="twitter:image" content="' + escapeHtml(imgUrl) + '" />\n' +
+    '    <meta name="twitter:image:alt" content="' + escapeHtml(imgAlt) + '" />\n' +
     '    <title>' + escapeHtml(title) + '</title>';
   html = html.replace("</head>", meta + "\n  </head>");
 
