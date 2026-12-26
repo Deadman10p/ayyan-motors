@@ -3,7 +3,6 @@ import { useEffect, type ReactNode } from "react";
 import { AppProvider, useApp } from "./context/AppContext";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
-import { Sidebar } from "./components/Sidebar";
 import LandingPage from "./pages/LandingPage";
 import ShowroomPage from "./pages/ShowroomPage";
 import VehiclesPage from "./pages/VehiclesPage";
@@ -30,19 +29,12 @@ function ScrollTop() {
 function Layout() {
   const { pathname } = useLocation();
   const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
-  if (isAdmin) return <Outlet />;
   return (
-    <>
-      {pathname === "/" ? (
-        <Navbar />
-      ) : (
-        <Sidebar />
-      )}
-      <Outlet />
-      <div style={{ position: "relative", zIndex: 5 }}>
-        <Footer />
-      </div>
-    </>
+    <div className="motor-shell" data-route={pathname.split("/")[1] || "home"}>
+      <Navbar />
+      <AppErrorBoundary key={pathname}><Outlet /></AppErrorBoundary>
+      {!isAdmin && <Footer />}
+    </div>
   );
 }
 

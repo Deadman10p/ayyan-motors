@@ -1,15 +1,15 @@
-import { useState } from "react";
+import { usePreference } from "../preferences";
 import { ShoppingBasket, Wrench } from "lucide-react";
 import { waLink } from "../data";
 import { usePublishedProducts } from "../adminStore";
 import { useApp } from "../context/AppContext";
 
 export default function AccessoriesPage() {
-  const { fmtPrice, addToCart, showToast } = useApp();
+  const { fmtPrice, cart, setQuantity, showToast } = useApp();
   const products = usePublishedProducts();
-  const [cat, setCat] = useState("All");
+  const [cat, setCat] = usePreference("parts-category","All");
   const cats = ["All", ...Array.from(new Set(products.map((a) => a.category)))];
-  const list = products.filter((a) => cat === "All" || a.category === cat);
+  const list = products.filter((a) => !cats.includes(cat) || cat === "All" || a.category === cat);
 
   return (
     <div className="wrap page">
@@ -48,10 +48,10 @@ export default function AccessoriesPage() {
                   type="button"
                   className="btn btn-accent"
                   style={{ padding: "9px 16px" }}
-                  disabled={a.stock <= 0}
-                  onClick={() => { addToCart(); showToast(a.name + " added to your basket."); }}
+                  disabled={(cart[a.id] ?? 0) >= a.stock}
+                  onClick={() => { setQuantity(a.id, (cart[a.id] ?? 0) + 1); showToast(a.name + " added to your basket."); }}
                 >
-                  <ShoppingBasket size={16} aria-hidden /> {a.stock <= 0 ? "Out of stock" : "Add"}
+                  <ShoppingBasket size={16} aria-hidden /> {a.stock <= 0 ? "Out of stock" : cart[a.id] >= a.stock ? "All in basket" : "Add"}
                 </button>
               </div>
             </div>

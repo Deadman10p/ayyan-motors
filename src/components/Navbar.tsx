@@ -1,134 +1,96 @@
-import { useEffect, useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Coins, LogOut, Menu, Moon, ShoppingBasket, Sun, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { ArrowUpRight, ChevronDown, Heart, LogOut, Menu, Moon, ShoppingBasket, Sun, UserRound, X } from "lucide-react";
 import { CURRENCIES, useApp } from "../context/AppContext";
+import { favourites } from "../store";
+import { waLink } from "../data";
+import { usePublishedProducts } from "../adminStore";
 
 const links = [
-  { to: "/vehicles", label: "Vehicles" },
-  { to: "/showroom", label: "Showroom" },
-  { to: "/marketplace", label: "Marketplace" },
-  { to: "/accessories", label: "Accessories" },
-  { to: "/auctions", label: "Auctions" },
-  { to: "/feedback", label: "Feedback" },
-  { to: "/about", label: "About" },
+  ["/","Home"], ["/vehicles","Vehicles"], ["/showroom","Showroom"],
+  ["/marketplace","Marketplace"], ["/auctions","Auctions"], ["/accessories","Accessories"]
 ];
+const secondary = [["/about","About us"],["/feedback","Feedback"],["/terms","Terms & conditions"]];
 
 export default function Navbar() {
-  const { dark, toggleDark, currency, setCurrency, signedIn, signOut, name, cartCount, user, showToast } = useApp();
-  const [open, setOpen] = useState(false);
-  const navigate = useNavigate();
-  const [compact, setCompact] = useState(false);
-
+  const { dark, toggleDark, currency, setCurrency, fmtPrice, user, authLoading, signOut, cart, setQuantity } = useApp();
+  const saved = favourites.use();
+  const products = usePublishedProducts();
+  const { pathname, key } = useLocation();
+  const root = useRef<HTMLElement>(null);
+  const [open,setOpen] = useState<"menu" | "basket" | "account" | null>(null);
+  const close = () => setOpen(null);
+  const toggle = (v: typeof open) => setOpen(open === v ? null : v);
+  useEffect(close, [key]);
   useEffect(() => {
-    const onScroll = () => setCompact(window.scrollY > 40);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  return (
-    <header className={compact ? "site-header is-compact" : "site-header"}>
-      <div className="wrap site-header-wrap">
-        <nav className="site-nav glass liquid-glass" aria-label="Main" style={{ backdropFilter: "blur(1px) saturate(1.8) contrast(1.02)", WebkitBackdropFilter: "blur(1px) saturate(1.8) contrast(1.02)", background: "rgba(255,255,255,.2)", boxShadow: "inset 0 1px 1px rgba(255,255,255,.3), inset 0 -1px 1px rgba(255,255,255,.1), 0 8px 24px rgba(0,0,0,.18)" }}>
-          <Link to="/" style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 800, letterSpacing: ".02em", fontSize: 17 }}>
-            <img src="/logo.svg" alt="Ayyan Motors" height={32} width={32} style={{ display: "block" }} /> AYYAN <span style={{ color: "var(--accent)" }}>MOTORS</span>
-          </Link>
-
-          <div style={{ display: "flex", gap: 16, marginLeft: "auto", color: dark ? "#000" : "var(--ink)" }} className="nav-links">
-            {links.map((l) => (
-              <NavLink key={l.to} to={l.to}>{l.label}</NavLink>
-            ))}
-            {user?.role === "admin" ? (
-              <NavLink to="/admin">Admin</NavLink>
-            ) : null}
-          </div>
-          <div className="nav-glow" style={{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none", zIndex: 0, background: "radial-gradient(120% 140% at 24% 18%, rgba(255,255,255,.18), rgba(255,255,255,.04) 60%, rgba(0,0,0,.06))", boxShadow: "inset 0 1px 1px rgba(255,255,255,.24), inset 0 -1px 1px rgba(255,255,255,.06)" }} />
-
-          <div className="nav-actions" style={{ display: "flex", alignItems: "center", gap: 8, marginLeft: 6 }}>
-            <label className="visually-hidden" htmlFor="cur">Currency</label>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }} title="Currency">
-              <Coins size={15} aria-hidden />
-              <select
-                id="cur"
-                value={currency.code}
-                onChange={(e) => {
-                  const c = CURRENCIES.find((x) => x.code === e.target.value) || CURRENCIES[0];
-                  setCurrency(c);
-                  showToast("Prices now shown in " + c.code + ".");
-                }}
-                style={{ background: "transparent", border: "none", fontWeight: 600, cursor: "pointer", maxWidth: 86 }}
-              >
-                {CURRENCIES.map((c) => (<option key={c.code} value={c.code}>{c.code}</option>))}
-              </select>
-            </span>
-
-            <button type="button" onClick={toggleDark} aria-label={dark ? "Switch to daytime" : "Switch to night"} title={dark ? "Daytime" : "Night"} style={{ background: "transparent", border: "1px solid var(--line)", borderRadius: 12, width: 36, height: 36, display: "grid", placeItems: "center", cursor: "pointer", flexShrink: 0 }}>
-              {dark ? <Sun size={17} aria-hidden style={{ width: 17, height: 17 }} /> : <Moon size={17} aria-hidden style={{ width: 17, height: 17 }} />}
-            </button>
-
-            <button type="button" onClick={() => navigate("/accessories")} aria-label="Basket" style={{ background: "transparent", border: "1px solid var(--line)", borderRadius: 12, width: 36, height: 36, display: "grid", placeItems: "center", cursor: "pointer", position: "relative" }}>
-              <ShoppingBasket size={17} aria-hidden />
-              {cartCount > 0 ? (
-                <span className="num" style={{ position: "absolute", top: -6, right: -6, background: "var(--accent)", color: "#fff", fontSize: 11, fontWeight: 700, borderRadius: 999, padding: "1px 6px" }}>{cartCount}</span>
-              ) : null}
-            </button>
-
-            {signedIn ? (
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                <button type="button" className="btn btn-ghost" style={{ padding: "8px 14px", borderRadius: 12 }} title="Open your dashboard" onClick={() => navigate("/dashboard")}>
-                  {name || "My account"}
-                </button>
-                <button
-                  type="button"
-                  className="icon-btn"
-                  aria-label="Sign out"
-                  title="Sign out"
-                  onClick={() => { void signOut().then(() => showToast("Signed out.")); }}
-                >
-                  <LogOut size={17} aria-hidden />
-                </button>
-              </span>
-            ) : (
-              <button type="button" className="btn btn-accent" style={{ padding: "8px 16px", borderRadius: 12 }} onClick={() => navigate("/login")}>
-                Sign in
-              </button>
-            )}
-
-            <button
-              type="button"
-              aria-label={open ? "Close menu" : "Open menu"}
-              aria-expanded={open}
-              onClick={() => setOpen((o) => !o)}
-              style={{ background: "transparent", border: "none", cursor: "pointer", display: "none" }}
-              className="menu-btn"
-            >
-              {open ? <X size={22} aria-hidden /> : <Menu size={22} aria-hidden />}
-            </button>
-          </div>
-        </nav>
-
-        <style>{`@media (max-width: 480px){ nav[aria-label=Main]{ gap:6px !important; } nav[aria-label=Main] > a{ font-size:13px !important; gap:4px !important; white-space:nowrap; flex-shrink:0; } #cur{ max-width:54px !important; font-size:13px; } .menu-btn{ padding:0; width:28px; } .nav-actions{ gap:4px !important; margin-left:auto !important; } .nav-actions svg.lucide-coins, .nav-actions button[aria-label=Basket]{ display:none !important; } .nav-actions .btn{ padding:6px 10px !important; min-height:36px; white-space:nowrap; font-size:13px; } .nav-actions .icon-btn{ width:36px; height:36px; } } @media (max-width: 360px){ nav[aria-label=Main] > a{ font-size:0 !important; } }`}</style>
-
-        {open ? (
-          <nav className="nav-menu" aria-label="Mobile" style={{ marginTop: 8, padding: 16, display: "flex", flexDirection: "column", gap: 4 }}>
-            {links.map((l) => (
-              <Link key={l.to} to={l.to} onClick={() => setOpen(false)} style={{ padding: "10px 8px", fontWeight: 600, borderBottom: "1px solid var(--line)" }}>{l.label}</Link>
-            ))}
-            {signedIn ? (
-              <Link to="/dashboard" onClick={() => setOpen(false)} style={{ padding: "10px 8px", fontWeight: 600, borderBottom: "1px solid var(--line)" }}>My dashboard</Link>
-            ) : (
-              <>
-                <Link to="/login" onClick={() => setOpen(false)} style={{ padding: "10px 8px", fontWeight: 600, borderBottom: "1px solid var(--line)" }}>Sign in</Link>
-                <Link to="/signup" onClick={() => setOpen(false)} style={{ padding: "10px 8px", fontWeight: 600, borderBottom: "1px solid var(--line)" }}>Create account</Link>
-              </>
-            )}
-            {user?.role === "admin" ? (
-              <Link to="/admin" onClick={() => setOpen(false)} style={{ padding: "10px 8px", fontWeight: 600, borderBottom: "1px solid var(--line)" }}>Admin</Link>
-            ) : null}
-            <Link to="/terms" onClick={() => setOpen(false)} style={{ padding: "10px 8px", fontWeight: 600 }}>Terms and Conditions</Link>
-          </nav>
-        ) : null}
-      </div>
-    </header>
-  );
+    if (!open) return;
+    const dismiss = (e: Event) => { if (!root.current?.contains(e.target as Node)) close(); };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        root.current?.querySelector<HTMLButtonElement>('[aria-expanded="true"]')?.focus();
+        close();
+      }
+    };
+    document.addEventListener("pointerdown",dismiss);
+    document.addEventListener("focusin",dismiss);
+    document.addEventListener("keydown",esc);
+    return () => {
+      document.removeEventListener("pointerdown",dismiss);
+      document.removeEventListener("focusin",dismiss);
+      document.removeEventListener("keydown",esc);
+    };
+  },[open]);
+  const nav = (items: string[][]) => items.map(([to,label]) =>
+    <NavLink key={to} to={to} end className={({isActive}) =>
+      isActive || (to === "/vehicles" && pathname.startsWith("/car/")) ? "current" : ""}>{label}</NavLink>);
+  const entries = Object.entries(cart);
+  const count = entries.reduce((s,[,n]) => s+n,0);
+  const items = products.filter(p => cart[p.id]);
+  const valid = items.length === entries.length && items.every(p=>p.stock>=cart[p.id]);
+  const currencyPicker = <select value={currency.code} aria-label="Currency" onChange={e=>setCurrency(CURRENCIES.find(c=>c.code===e.target.value)!)}>
+    {CURRENCIES.map(c=><option key={c.code}>{c.code}</option>)}</select>;
+  return <header ref={root} className="motor-bar">
+    <Link to="/" className="motor-wordmark" aria-label="Ayyan Motors home"><img src="/logo.svg" alt="" width="34" height="34"/>Ayyan Motors</Link>
+    <nav className="motor-links" aria-label="Primary">{nav(links)}</nav>
+    <div className="motor-tools">
+      <button type="button" aria-label={dark?"Switch to day":"Switch to night"} title={dark?"Day mode":"Night mode"} onClick={toggleDark}>{dark?<Sun/>:<Moon/>}</button>
+      <button type="button" aria-label={"Basket, "+count+" items"} aria-expanded={open==="basket"} onClick={()=>toggle("basket")}><ShoppingBasket/>{count>0&&<sup>{count}</sup>}</button>
+      <a className="motor-chat" href={waLink("Hello Ayyan Motors, I would like to ask about a vehicle.")} target="_blank" rel="noopener noreferrer">Let's chat <ArrowUpRight/></a>
+      <button type="button" className="avatar" aria-label="Account" aria-expanded={open==="account"} onClick={()=>toggle("account")}>{user?.name.trim()[0]?.toUpperCase() || <UserRound/>}</button>
+      <button type="button" aria-label={open==="menu"?"Close menu":"Open menu"} aria-expanded={open==="menu"} onClick={()=>toggle("menu")}>
+        {open==="menu"?<X/>:<><Menu className="small-menu"/><ChevronDown className="wide-menu"/></>}
+      </button>
+    </div>
+    {open && <div className="motor-popover" onClick={e=>{if ((e.target as Element).closest("a")) close()}}>
+      {open==="menu" && <>
+        <nav aria-label="All pages">{nav(links)}{nav(secondary)}</nav>
+        <a href={waLink("Hello Ayyan Motors, I have a question.")} target="_blank" rel="noopener noreferrer">Let's chat <ArrowUpRight/></a>
+        <label>Currency {currencyPicker}</label>
+      </>}
+      {open==="account" && <>
+        {authLoading?<span>Checking account…</span>:user?<><strong>{user.name}</strong>
+          <Link to="/dashboard">My dashboard</Link>
+          {user.role==="admin" && <Link to="/admin">Administration</Link>}</>:<>{nav([["/login","Sign in"],["/signup","Create account"]])}</>}
+        <Link to="/vehicles?saved=1"><Heart/> Saved vehicles ({saved.length})</Link>
+        <label>Currency {currencyPicker}</label>
+        {user&&<button onClick={()=>{close();void signOut()}}><LogOut/>Sign out</button>}
+      </>}
+      {open==="basket" && <>
+        <strong>Basket ({count})</strong>
+        {entries.length===0?<p className="muted">Your basket is empty.</p>:<>
+          {entries.map(([id,n])=>{
+            const item=products.find(p=>String(p.id)===id);
+            return <div className="basket-line" key={id}>
+              <span>{item?.name || "Unavailable item"}<small>{item&&fmtPrice(item.price*n)} {item&&n>item.stock?" · Check stock":""}</small></span>
+              <button aria-label="Reduce quantity" onClick={()=>setQuantity(+id,n-1)}>−</button>{n}
+              <button aria-label="Increase quantity" disabled={!item||n>=item.stock} onClick={()=>setQuantity(+id,n+1)}>+</button>
+            </div>
+          })}
+          {valid&&<><strong>Subtotal {fmtPrice(items.reduce((s,p)=>s+p.price*cart[p.id],0))}</strong>
+            <a href={waLink("Please confirm fit and availability for "+items.map(p=>cart[p.id]+" × "+p.name).join(", "))} target="_blank" rel="noopener noreferrer">Check availability <ArrowUpRight/></a></>}
+        </>}
+        <Link to="/accessories">Browse accessories</Link>
+      </>}
+    </div>}
+  </header>;
 }

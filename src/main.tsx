@@ -4,6 +4,7 @@ import App from "./App";
 import "./index.css";
 import "./refine.css";
 import "./account.css";
+import "./motors.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

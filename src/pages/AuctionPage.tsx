@@ -26,15 +26,15 @@ function AuctionCard({ a }: { a: Auction }) {
 
         {a.status === "Open" ? (
           <div>
-            <a href="#register" className="btn btn-accent" style={{ width: "100%", justifyContent: "center" }}>
+            <button type="button" onClick={()=>document.getElementById("register")?.scrollIntoView()} className="btn btn-accent" style={{ width: "100%", justifyContent: "center" }}>
               <Gavel size={16} aria-hidden /> Apply to bid
-            </a>
+            </button>
             <p className="muted" style={{ fontSize: 13, margin: "8px 0 0" }}>
               Bidding opens after Ayyan Motors approves your application. Approved bidders are contacted with bid steps.
             </p>
           </div>
         ) : a.status === "Upcoming" ? (
-          <Link to="#register" className="btn btn-ghost" style={{ width: "100%", justifyContent: "center" }}>Register to bid when it opens</Link>
+          <button type="button" onClick={()=>document.getElementById("register")?.scrollIntoView()} className="btn btn-ghost" style={{ width: "100%", justifyContent: "center" }}>Register to bid when it opens</button>
         ) : (
           <p style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 600, margin: 0 }}>
             <Trophy size={18} aria-hidden /> Closed — final bid {fmtPrice(a.currentBid)}

@@ -1,3 +1,4 @@
+import { usePreference } from "../preferences";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -5,11 +6,8 @@ import {
   BarChart3,
   Car,
   Check,
-  ChevronRight,
-  ExternalLink,
   Gavel,
   LayoutDashboard,
-  LogOut,
   Megaphone,
   MessageSquare,
   Package,
@@ -416,11 +414,9 @@ function Field({
 /* ------------------------------------------------------------------ */
 
 export default function AdminPage() {
-  const { showToast, fmtPrice, signOut, user } = useApp();
+  const { showToast, fmtPrice, user } = useApp();
   const state = useAdminState();
-  const [section, setSection] = useState<SectionKey>("overview");
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [section, setSection] = usePreference<SectionKey>("admin-section","overview","sessionStorage",v=>NAV_SECTIONS.some(s=>s.key===v));
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
@@ -746,7 +742,7 @@ export default function AdminPage() {
           ))}
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%,320px), 1fr))", gap: 16 }}>
           <div className="panel" style={{ padding: 20 }}>
             <h3 style={{ fontSize: 18, margin: "0 0 6px" }}>Attention queue</h3>
             <p className="muted" style={{ fontSize: 14, margin: "0 0 12px" }}>
@@ -2073,175 +2069,18 @@ export default function AdminPage() {
 
   return (
     <div style={{ minHeight: "100vh", position: "relative" }}>
-      <style>{`
-        .admin-menu-btn { display: grid; }
-        .admin-sidebar { transform: translateX(-100%); }
-        .admin-main { margin-left: 0; }
-        @media (min-width: 1024px) {
-          .admin-menu-btn { display: none !important; }
-          .admin-sidebar { transform: translateX(0) !important; }
-          .admin-main { margin-left: 260px !important; }
-        }
-      `}</style>
-
-      {/* Sidebar collapse toggle */}
-      <button
-        type="button"
-        onClick={() => setSidebarCollapsed((c) => !c)}
-        aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-        className="admin-collapse-btn"
-        style={{
-          position: "fixed",
-          top: 16,
-          left: 16,
-          zIndex: 60,
-          width: 36,
-          height: 36,
-          placeItems: "center",
-          background: "var(--nav)",
-          border: "1px solid var(--line)",
-          borderRadius: 12,
-          cursor: "pointer",
-          backdropFilter: "blur(14px) saturate(1.4)",
-          WebkitBackdropFilter: "blur(14px) saturate(1.4)",
-        }}
-      >
-        <span style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-          <span style={{ display: "block", width: 18, height: 2, background: "var(--ink)", borderRadius: 1 }} />
-          <span style={{ display: "block", width: 14, height: 2, background: "var(--ink)", borderRadius: 1 }} />
-          <span style={{ display: "block", width: 18, height: 2, background: "var(--ink)", borderRadius: 1 }} />
-        </span>
-      </button>
-
-      {sidebarOpen ? (
-        <div
-          onClick={() => setSidebarOpen(false)}
-          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.35)", zIndex: 90 }}
-        />
-      ) : null}
-
-      {/* Sidebar */}
-      <aside
-        className="admin-sidebar liquid-glass"
-        style={{
-          position: "fixed",
-          top: 0,
-          left: 0,
-          bottom: 0,
-          width: sidebarCollapsed ? 72 : 260,
-          transition: "width 240ms var(--ease-out), transform 320ms var(--ease-out)",
-          backdropFilter: "blur(1px) saturate(1.8)",
-          WebkitBackdropFilter: "blur(1px) saturate(1.8)",
-          background: "rgba(255,255,255,.2)",
-          borderRight: "1px solid rgba(255,255,255,.35)",
-          boxShadow: "inset 0 1px 0 rgba(255,255,255,.4), 0 8px 32px rgba(0,0,0,.1)",
-          zIndex: 100,
-          padding: sidebarCollapsed ? 12 : 20,
-          display: "flex",
-          flexDirection: "column",
-          gap: 16,
-          overflowY: "auto",
-        }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          {!sidebarCollapsed ? <span style={{ fontWeight: 800, fontSize: 15, letterSpacing: ".02em" }}>AYYAN ADMIN</span> : null}
-          <button
-            type="button"
-            onClick={() => {
-              setSidebarCollapsed((c) => !c);
-              setSidebarOpen(false);
-            }}
-            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            style={{ background: "transparent", border: "none", cursor: "pointer", padding: 4 }}
-          >
-            <X size={20} aria-hidden />
-          </button>
-        </div>
-
-        <nav style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-          {NAV_SECTIONS.map((s) => {
-            const Icon = s.icon;
-            const active = section === s.key;
-            return (
-              <button
-                key={s.key}
-                type="button"
-                aria-current={active ? "page" : undefined}
-                onClick={() => {
-                  setSection(s.key);
-                  setSidebarOpen(false);
-                }}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 10,
-                  padding: "10px 12px",
-                  fontWeight: active ? 700 : 500,
-                  fontSize: 14,
-                  borderRadius: 8,
-                  border: "none",
-                  background: active ? "var(--paper2)" : "transparent",
-                  color: active ? "var(--accent)" : "var(--ink)",
-                  cursor: "pointer",
-                  textAlign: "left",
-                  transition: "background 140ms var(--ease-out)",
-                  width: "100%",
-                }}
-              >
-                <Icon size={18} aria-hidden />
-                {!sidebarCollapsed ? s.label : null}
-                {active && !sidebarCollapsed ? <ChevronRight size={14} style={{ marginLeft: "auto" }} /> : null}
+      <main className="wrap page admin-main">
+        <p className="motor-label">Administration · {user?.name}</p>
+        <h1 className="page-title">Dealership overview</h1>
+        <div className="account-layout">
+          <nav className="account-nav panel" aria-label="Administration sections">
+            {NAV_SECTIONS.map(({key, icon: Icon, label}) => (
+              <button key={key} type="button" aria-current={section===key} onClick={()=>setSection(key)}>
+                <Icon size={18} aria-hidden />{label}
               </button>
-            );
-          })}
-        </nav>
-
-        <div style={{ marginTop: "auto", paddingTop: 16, borderTop: "1px solid var(--line)" }}>
-          {user ? <p className="muted" style={{ fontSize: 12, margin: "0 0 10px" }}>Signed in as {user.name}</p> : null}
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <Link
-              to="/"
-              onClick={() => setSidebarOpen(false)}
-              className="btn btn-ghost"
-              style={{
-                padding: sidebarCollapsed ? "8px 0" : "8px 12px",
-                fontSize: 13,
-                minHeight: 38,
-                justifyContent: sidebarCollapsed ? "center" : "flex-start",
-                textDecoration: "none",
-              }}
-              title="View public site"
-            >
-              <ExternalLink size={15} aria-hidden /> {!sidebarCollapsed ? "View public site" : null}
-            </Link>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              style={{
-                padding: sidebarCollapsed ? "8px 0" : "8px 12px",
-                fontSize: 13,
-                minHeight: 38,
-                justifyContent: sidebarCollapsed ? "center" : "flex-start",
-              }}
-              onClick={() => { void signOut(); }}
-              title="Sign out"
-            >
-              <LogOut size={15} aria-hidden /> {!sidebarCollapsed ? "Sign out" : null}
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      {/* Main */}
-      <main className="admin-main" style={{ padding: "96px 20px 120px", maxWidth: "100%", marginLeft: sidebarCollapsed ? 80 : 260, transition: "margin-left 240ms var(--ease-out)" }}>
-        <div style={{ maxWidth: 1240, margin: "0 auto" }}>
-          <div style={{ marginBottom: 24 }}>
-            <h1 style={{ fontSize: "clamp(30px,4vw,44px)", margin: "0 0 6px" }}>Admin Centre</h1>
-            <p className="muted" style={{ maxWidth: 660, margin: 0 }}>
-              Manage inventory, sellers, auctions, accessories, customers, feedback and notifications.
-              Changes are saved on the server and show on the public site.
-            </p>
-          </div>
-          {renderContent()}
+            ))}
+          </nav>
+          <section className="admin-content">{renderContent()}</section>
         </div>
       </main>
 

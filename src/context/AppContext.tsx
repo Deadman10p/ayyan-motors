@@ -1,4 +1,5 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { usePreference } from "../preferences";
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { api, messageOf } from "../api";
 import { clearAdminState, refreshContent } from "../adminStore";
 
@@ -37,22 +38,25 @@ type AppState = {
   signUp: (input: SignUpInput) => Promise<AuthUser>;
   signOut: () => Promise<void>;
   refreshUser: () => Promise<AuthUser | null>;
-  cartCount: number;
-  addToCart: () => void;
+  cart: Record<number, number>;
+  setQuantity: (id: number, quantity: number) => void;
   showToast: (msg: string) => void;
 };
 
 const Ctx = createContext<AppState | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [dark, setDark] = useState(false);
-  const [currency, setCurrency] = useState<Currency>(CURRENCIES[0]);
+  const [dark, setDark] = usePreference("dark", true, "localStorage");
+  const [code, setCode] = usePreference("currency", "USD", "localStorage");
+  const currency = CURRENCIES.find(c => c.code === code) ?? CURRENCIES[0];
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [cartCount, setCartCount] = useState(0);
+  const [cart, setCart] = usePreference<Record<number,number>>("basket", {}, "localStorage",
+    v => !!v && typeof v === "object" && !Array.isArray(v) &&
+      Object.entries(v).every(([k,q]) => /^\d+$/.test(k) && Number.isSafeInteger(q) && q > 0));
   const [toast, setToast] = useState<string | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
   }, [dark]);
 
@@ -137,7 +141,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       dark,
       toggleDark: () => setDark((d) => !d),
       currency,
-      setCurrency,
+      setCurrency: c => setCode(c.code),
       fmtPrice,
       user,
       authLoading,
@@ -147,11 +151,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       signUp,
       signOut,
       refreshUser,
-      cartCount,
-      addToCart: () => setCartCount((c) => c + 1),
+      cart,
+      setQuantity: (id, quantity) => setCart(prev => {
+        const next = { ...prev };
+        if (quantity > 0) next[id] = quantity;
+        else delete next[id];
+        return next;
+      }),
       showToast,
     }),
-    [dark, currency, fmtPrice, user, authLoading, signIn, signUp, signOut, refreshUser, cartCount, showToast]
+    [dark, currency, fmtPrice, user, authLoading, signIn, signUp, signOut, refreshUser, cart, setCart, setCode, setDark, showToast]
   );
 
   return (
