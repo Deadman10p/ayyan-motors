@@ -1,9 +1,14 @@
+import { useRef } from "react";
 import { Link } from "react-router-dom";
 
 export default function TermsPage() {
+  const article = useRef<HTMLDivElement>(null);
+  const titles = ['1. Who we are', '2. Accounts', '3. Vehicles, prices and availability', '4. Marketplace sellers', '5. Auctions', '6. Accessories and parts', '7. Feedback and content you send', '8. Notifications', '9. Your data', '10. Use of the site', '11. Limits of our responsibility', '12. Changes to these terms', '13. Governing law and contact'];
   return (
     <main className="wrap page">
-      <div className="prose">
+      <div className="terms-layout">
+        <nav className="terms-index" aria-label="Terms sections">{titles.map((title,i)=><button key={title} onClick={()=>article.current?.querySelectorAll("h2")[i]?.scrollIntoView()}>{title}</button>)}</nav>
+        <div className="prose" ref={article}>
         <span className="legal-meta">Last updated: 18 December 2026</span>
         <h1 className="page-title">Terms and Conditions</h1>
         <p className="page-intro">
@@ -115,6 +120,7 @@ export default function TermsPage() {
           <Link to="/signup" className="btn btn-ghost">Create an account</Link>
           <Link to="/" className="btn btn-ghost">Back to home</Link>
         </div>
+      </div>
       </div>
     </main>
   );

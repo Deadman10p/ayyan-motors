@@ -15,6 +15,7 @@ import CarCard from "../components/CarCard";
 import { favourites } from "../store";
 import { usePublishedVehicles, type Application, type Feedback } from "../adminStore";
 import { useApp, type AuthUser } from "../context/AppContext";
+import { usePreference } from "../preferences";
 import { api, messageOf } from "../api";
 
 type MyNotification = {
@@ -84,7 +85,7 @@ export default function DashboardPage() {
   const { user, authLoading, signOut, refreshUser, showToast } = useApp();
   const navigate = useNavigate();
 
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = usePreference<Tab>("dashboard-tab","overview","sessionStorage",v=>TABS.some(t=>t.key===v));
   const [data, setData] = useState<OverviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");

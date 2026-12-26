@@ -3,8 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, Check, Eye, EyeOff, Mail, ShieldCheck } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { api, messageOf } from "../api";
-import dayLot from "../assets/lot-day.jpg";
-import nightLot from "../assets/lot-night.jpg";
+
 
 /* Only allow local paths as the post-login destination. */
 export function safeNext(value: string | null): string {
@@ -34,7 +33,7 @@ function AuthShell({
       <div className="auth-grid">
         <aside
           className="auth-aside"
-          style={{ backgroundImage: "url(" + (dark ? nightLot : dayLot) + ")" }}
+          style={{ backgroundImage: "url(" + (dark ? "/cars-hero/bmw-night.jpg" : "/cars-hero/bmw-day.jpg") + ")" }}
           aria-label="Ayyan Motors"
         >
           <span className="auth-aside__mark">

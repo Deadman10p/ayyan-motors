@@ -8,7 +8,7 @@ import { useApp } from "../context/AppContext";
 import { messageOf } from "../api";
 
 export default function MarketplacePage() {
-  const { user, showToast } = useApp();
+  const { user, showToast, dark } = useApp();
   const [type, setType] = useState("All");
   const [seller, setSeller] = useState("All");
   const [query, setQuery] = useState("");
@@ -55,11 +55,14 @@ export default function MarketplacePage() {
 
   return (
     <div className="wrap page">
-      <h1 className="page-title">Marketplace</h1>
-      <p className="muted" style={{ maxWidth: 580 }}>
-        Cars listed by private sellers and approved affiliates. Every listing is checked by Ayyan Motors before it appears here.
-        Open a car to see its full gallery and details.
-      </p>
+      <section className="motor-banner">
+        <img src={dark ? "/cars-hero/mercedes-night.jpg" : "/cars-hero/mercedes-day.jpg"} alt="" />
+        <div><p className="motor-label">Private and affiliate sales</p>
+          <h1 className="page-title">Marketplace</h1>
+          <p>Explore listings from independent sellers or submit your car for review.</p>
+          <button className="btn btn-accent" onClick={()=>document.getElementById("sell-h")?.scrollIntoView()}>List your vehicle</button>
+        </div>
+      </section>
 
       {marketCars.length === 0 ? (
         <div className="panel empty" style={{ marginTop: 28 }}>
