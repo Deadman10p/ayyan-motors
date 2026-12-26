@@ -1,6 +1,7 @@
-import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { Heart, SlidersHorizontal, X } from "lucide-react";
+import { useRef, useLayoutEffect } from "react";
+import { usePreference } from "../preferences";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Heart, LayoutGrid, Rows3, SlidersHorizontal, X } from "lucide-react";
 import CarCard from "./CarCard";
 import { useApp } from "../context/AppContext";
 import { comparison, favourites } from "../store";
@@ -16,10 +17,27 @@ const selects = [
 
 export default function Inventory({ title, intro, cars }: { title: string; intro: string; cars: Car[] }) {
   const { fmtPrice } = useApp();
-  const [filters, setFilters] = useState<Record<string, string>>({});
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState("featured");
-  const [savedOnly, setSavedOnly] = useState(false);
+  const [filters, setFilters] = usePreference<Record<string, string>>("filters",{});
+  const [query, setQuery] = usePreference("query","");
+  const [sort, setSort] = usePreference("sort","featured");
+  const [savedOnly, setSavedOnly] = usePreference("saved-only",false);
+  const [studio,setStudio] = usePreference("studio",true,"localStorage");
+  const [rows,setRows] = usePreference("rows",false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  useLayoutEffect(()=>{
+    if(!location.state?.showroom && !location.search) return;
+    const params = new URLSearchParams(location.search);
+    const fields: Record<string,string> = {};
+    for (const {key} of selects) {
+      const v=params.get(key);
+      if(v) fields[key]=v;
+    }
+    setFilters(fields);
+    setSavedOnly(params.get("saved")==="1");
+    setQuery("");
+    navigate(location.pathname,{replace:true,state:null});
+  },[location, navigate, setFilters, setSavedOnly, setQuery]);
   const saved = favourites.use();
   const picked = comparison.use();
   const drawer = useRef<HTMLDialogElement>(null);
@@ -56,8 +74,32 @@ export default function Inventory({ title, intro, cars }: { title: string; intro
   const reset = () => { setFilters({}); setQuery(""); setSavedOnly(false); };
   const compared = cars.filter((c) => picked.includes(c.id));
 
+  const controls = <>
+          {selects.map((s) => (
+            <label key={s.key} className="flabel">{s.label}
+              <select className="field" value={filters[s.key] || ""} onChange={(e) => set(s.key, e.target.value)}>
+                <option value="">Any</option>
+                {unique(cars.map((c) => c[s.key])).map((o) => <option key={o}>{o}</option>)}
+              </select>
+            </label>
+          ))}
+          {ranges.map((r) => (
+            <label key={r.key} className="flabel">{r.label}
+              <select className="field" value={filters[r.key] || ""} onChange={(e) => set(r.key, e.target.value)}>
+                <option value="">Any</option>
+                {r.options.map((o) => <option key={o} value={o}>{r.text(o)}</option>)}
+              </select>
+            </label>
+          ))}
+  </>;
   return (
-    <main className="wrap page">
+    <main className="wrap page catalogue">
+      <aside className="filter-rail">
+        <div className="motor-heading"><strong><SlidersHorizontal size={16}/> Filters</strong><button type="button" className="text-link" onClick={reset}>Reset</button></div>
+        {controls}
+      </aside>
+      <div className="catalogue-results">
+      <p className="motor-label">Dealer inventory</p>
       <h1 className="page-title">{title}</h1>
       <p className="muted page-intro">{intro}</p>
 
@@ -66,7 +108,7 @@ export default function Inventory({ title, intro, cars }: { title: string; intro
           <span className="visually-hidden">Search vehicles</span>
           <input className="field" type="search" placeholder="Search make, model or body type" value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
-        <button type="button" className="btn btn-ghost" onClick={() => drawer.current?.showModal()}>
+        <button type="button" className="btn btn-ghost mobile-filter" onClick={() => drawer.current?.showModal()}>
           <SlidersHorizontal size={17} aria-hidden /> Filters{active.length ? " (" + active.length + ")" : ""}
         </button>
         <button type="button" className="btn btn-ghost" aria-pressed={savedOnly} onClick={() => setSavedOnly((v) => !v)}>
@@ -82,6 +124,11 @@ export default function Inventory({ title, intro, cars }: { title: string; intro
             <option value="km">Lowest mileage</option>
           </select>
         </label>
+        <label className="check"><input type="checkbox" checked={!studio} onChange={e=>setStudio(!e.target.checked)}/>Real photos</label>
+        <div className="view-choice">
+          <button type="button" className="icon-btn" aria-label="Grid view" aria-pressed={!rows} onClick={()=>setRows(false)}><LayoutGrid size={17}/></button>
+          <button type="button" className="icon-btn" aria-label="List view" aria-pressed={rows} onClick={()=>setRows(true)}><Rows3 size={17}/></button>
+        </div>
       </div>
 
       <div className="active-filters">
@@ -92,8 +139,8 @@ export default function Inventory({ title, intro, cars }: { title: string; intro
         {active.length || query || savedOnly ? <button type="button" className="text-link small" onClick={reset}>Reset all</button> : null}
       </div>
 
-      <div className="grid-cars" style={{ marginTop: 20 }}>
-        {sorted.map((car) => <CarCard key={car.id} car={car} compare />)}
+      <div className={rows?"grid-cars car-list":"grid-cars"} style={{ marginTop: 20 }}>
+        {sorted.map((car) => <CarCard key={car.id} car={car} studio={studio} compare />)}
       </div>
       {sorted.length === 0 ? (
         <div className="panel empty">
@@ -118,22 +165,7 @@ export default function Inventory({ title, intro, cars }: { title: string; intro
             <h2>Filters</h2>
             <button type="button" className="icon-btn" aria-label="Close filters" onClick={() => drawer.current?.close()}><X size={18} aria-hidden /></button>
           </div>
-          {selects.map((s) => (
-            <label key={s.key} className="flabel">{s.label}
-              <select className="field" value={filters[s.key] || ""} onChange={(e) => set(s.key, e.target.value)}>
-                <option value="">Any</option>
-                {unique(cars.map((c) => c[s.key])).map((o) => <option key={o}>{o}</option>)}
-              </select>
-            </label>
-          ))}
-          {ranges.map((r) => (
-            <label key={r.key} className="flabel">{r.label}
-              <select className="field" value={filters[r.key] || ""} onChange={(e) => set(r.key, e.target.value)}>
-                <option value="">Any</option>
-                {r.options.map((o) => <option key={o} value={o}>{r.text(o)}</option>)}
-              </select>
-            </label>
-          ))}
+          {controls}
           <button type="button" className="btn btn-accent" onClick={() => drawer.current?.close()}>Show {sorted.length} {sorted.length === 1 ? "vehicle" : "vehicles"}</button>
           <button type="button" className="btn btn-ghost" onClick={reset}>Reset all</button>
         </div>
@@ -157,6 +189,7 @@ export default function Inventory({ title, intro, cars }: { title: string; intro
           </table>
         </div>
       </dialog>
+      </div>
     </main>
   );
 }
