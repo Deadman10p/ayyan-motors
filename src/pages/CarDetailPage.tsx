@@ -1,3 +1,4 @@
+import { shareVehicle } from "../shareVehicle";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, CalendarClock, ChevronLeft, ChevronRight, Heart, Phone, Share2 } from "lucide-react";
@@ -27,24 +28,7 @@ export default function CarDetailPage() {
 
 function CarDetail({ car, allCars }: { car: Car; allCars: Car[] }) {
   const { fmtPrice, user, signedIn, showToast } = useApp();
-  const handleShare = async () => {
-    const url = window.location.href;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: car.name, text: car.desc, url });
-      } else {
-        await navigator.clipboard.writeText(url);
-        showToast("Link copied. Share it on social media.");
-      }
-    } catch {
-      try {
-        await navigator.clipboard.writeText(url);
-        showToast("Link copied. Share it on social media.");
-      } catch {
-        showToast("Could not copy the link.");
-      }
-    }
-  };
+  const handleShare = () => shareVehicle(car,showToast);
   const handleShowInterest = async () => {
     if (!signedIn || !user) {
       showToast("Sign in to show interest in this vehicle.");
