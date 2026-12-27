@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { ArrowUpRight, ChevronDown, Heart, LogOut, Menu, Moon, ShoppingBasket, Sun, UserRound, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Heart, LogOut, Moon, ShoppingBasket, Sun, UserRound, X } from "lucide-react";
 import { CURRENCIES, useApp } from "../context/AppContext";
 import { favourites } from "../store";
 import { waLink } from "../data";
 import { usePublishedProducts } from "../adminStore";
 
-const links = [
-  ["/","Home"], ["/vehicles","Vehicles"], ["/showroom","Showroom"],
-  ["/marketplace","Marketplace"], ["/auctions","Auctions"], ["/accessories","Accessories"]
-];
+import Gearbox, { destinations as links } from "./Gearbox";
+
 const secondary = [["/about","About us"],["/feedback","Feedback"],["/terms","Terms & conditions"]];
 
 export default function Navbar() {
@@ -51,19 +49,23 @@ export default function Navbar() {
     {CURRENCIES.map(c=><option key={c.code}>{c.code}</option>)}</select>;
   return <header ref={root} className="motor-bar">
     <Link to="/" className="motor-wordmark" aria-label="Ayyan Motors home"><img src="/logo.svg" alt="" width="34" height="34"/>Ayyan Motors</Link>
-    <nav className="motor-links" aria-label="Primary">{nav(links)}</nav>
+    <div className="desktop-gears"><Gearbox onSelect={close}/></div>
     <div className="motor-tools">
       <button type="button" aria-label={dark?"Switch to day":"Switch to night"} title={dark?"Day mode":"Night mode"} onClick={toggleDark}>{dark?<Sun/>:<Moon/>}</button>
       <button type="button" aria-label={"Basket, "+count+" items"} aria-expanded={open==="basket"} onClick={()=>toggle("basket")}><ShoppingBasket/>{count>0&&<sup>{count}</sup>}</button>
       <a className="motor-chat" href={waLink("Hello Ayyan Motors, I would like to ask about a vehicle.")} target="_blank" rel="noopener noreferrer">Let's chat <ArrowUpRight/></a>
       <button type="button" className="avatar" aria-label="Account" aria-expanded={open==="account"} onClick={()=>toggle("account")}>{user?.name.trim()[0]?.toUpperCase() || <UserRound/>}</button>
       <button type="button" aria-label={open==="menu"?"Close menu":"Open menu"} aria-expanded={open==="menu"} onClick={()=>toggle("menu")}>
-        {open==="menu"?<X/>:<><Menu className="small-menu"/><ChevronDown className="wide-menu"/></>}
+        {open==="menu"?<X/>:<><svg className="small-menu" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round">
+          <path d="M4 5v14M12 5v14M20 5v14M4 12h16"/>
+          {[4,12,20].map(x=><g key={x}><circle cx={x} cy="5" r="2"/><circle cx={x} cy="19" r="2"/></g>)}
+        </svg><ChevronDown className="wide-menu"/></>}
       </button>
     </div>
-    {open && <div className="motor-popover" onClick={e=>{if ((e.target as Element).closest("a")) close()}}>
+    {open && <div className={"motor-popover motor-"+open+"-panel"} onClick={e=>{if ((e.target as Element).closest("a")) close()}}>
       {open==="menu" && <>
-        <nav aria-label="All pages">{nav(links)}{nav(secondary)}</nav>
+        <div className="mobile-gears"><Gearbox onSelect={close}/></div>
+        <nav aria-label="All pages"><div className="desktop-shortcuts">{nav(links)}</div>{nav(secondary)}</nav>
         <a href={waLink("Hello Ayyan Motors, I have a question.")} target="_blank" rel="noopener noreferrer">Let's chat <ArrowUpRight/></a>
         <label>Currency {currencyPicker}</label>
       </>}
