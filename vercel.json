@@ -2,9 +2,14 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "framework": "vite",
+  "functions": {
+    "api/car-og.mjs": { "includeFiles": "dist/{index.html,images/**}" }
+  },
   "rewrites": [
     { "source": "/car/:id", "destination": "/api/car-og?id=:id" },
-    { "source": "/api/(.*)", "destination": "/api/[...path]" }
+    { "source": "/vehicle-preview/:id.jpg", "destination": "/api/car-og?id=:id&format=jpg" },
+    { "source": "/api/(.*)", "destination": "/api/[...path]" },
+    { "source": "/:page(vehicles|showroom|marketplace|markets|accessories|auctions|about|feedback|terms|login|signup|forgot-password|reset-password|dashboard|admin|403|404|500)", "destination": "/index.html" }
   ],
   "env": {
     "NODE_ENV": "production"
