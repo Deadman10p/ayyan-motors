@@ -231,6 +231,10 @@ const EMPTY_STATE: State = {
 
 let state: State = EMPTY_STATE;
 let adminLoaded = false;
+let catalogueStatus: "loading" | "ready" | "error" = "loading";
+export function useCatalogueStatus() {
+  return useSyncExternalStore(subscribe, () => catalogueStatus);
+}
 const listeners = new Set<() => void>();
 
 function setState(next: State) {
@@ -256,8 +260,18 @@ export function useAdminState(): State {
 /* Load the public catalogue: published vehicles, published products and public auctions. */
 export async function refreshContent(): Promise<void> {
   if (adminLoaded) return;
-  const data = await api<Pick<State, "vehicles" | "products" | "auctions">>("/api/content");
+  let data: Pick<State,"vehicles"|"products"|"auctions">;
+  try {
+    data = await api<typeof data>("/api/content");
+  } catch (error) {
+    if (!adminLoaded && catalogueStatus !== "ready") {
+      catalogueStatus = "error";
+      listeners.forEach(listener=>listener());
+    }
+    throw error;
+  }
   if (adminLoaded) return;
+  catalogueStatus = "ready";
   setState({
     ...state,
     vehicles: data.vehicles ?? [],
@@ -270,6 +284,7 @@ export async function refreshContent(): Promise<void> {
 export async function loadAdminState(): Promise<void> {
   const data = await api<{ state: State }>("/api/admin/state");
   adminLoaded = true;
+  catalogueStatus = "ready";
   setState({ ...EMPTY_STATE, ...data.state });
 }
 
@@ -277,6 +292,7 @@ export async function loadAdminState(): Promise<void> {
 export function clearAdminState(): void {
   if (!adminLoaded) return;
   adminLoaded = false;
+  catalogueStatus = "loading";
   setState({ ...EMPTY_STATE });
   void refreshContent().catch(() => undefined);
 }
@@ -318,6 +334,7 @@ async function runAdminAction(action: string, payload: Record<string, unknown> =
       body: { action, payload },
     });
     adminLoaded = true;
+  catalogueStatus = "ready";
     setState({ ...EMPTY_STATE, ...data.state });
     return { ok: true, result: data.result };
   } catch (error) {
