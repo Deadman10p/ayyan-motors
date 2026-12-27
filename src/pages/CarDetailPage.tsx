@@ -5,14 +5,25 @@ import { ArrowLeft, CalendarClock, ChevronLeft, ChevronRight, Heart, Phone, Shar
 import CarCard from "../components/CarCard";
 import { favourites } from "../store";
 import { waLink, type Car } from "../data";
-import { usePublishedVehicles, findPublishedVehicle } from "../adminStore";
+import { usePublishedVehicles, useCatalogueStatus } from "../adminStore";
 import { useApp } from "../context/AppContext";
 import { api, messageOf } from "../api";
 
 export default function CarDetailPage() {
   const { id } = useParams();
   const cars = usePublishedVehicles();
-  const car = id ? cars.find((c) => c.id === id) ?? findPublishedVehicle(id) : undefined;
+  const status = useCatalogueStatus();
+  const car = cars.find(c=>c.id===id);
+
+  if (!car && status === "loading") {
+    return <main className="wrap page"><p role="status" className="muted">Loading vehicle details…</p></main>;
+  }
+  if (!car && status === "error") {
+    return <main className="wrap page">
+      <h1 className="page-title">We couldn’t load this vehicle.</h1>
+      <button className="btn btn-accent" onClick={()=>window.location.reload()}>Try again</button>
+    </main>;
+  }
 
   if (!car) {
     return (

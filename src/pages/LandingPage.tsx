@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { motion, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
 import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Car as CarIcon, Heart, Pause, Play, Search, Truck } from "lucide-react";
 import { useApp } from "../context/AppContext";
-import { usePublishedVehicles } from "../adminStore";
+import { usePublishedVehicles, useCatalogueStatus } from "../adminStore";
 import { usePreference } from "../preferences";
 import CarCard from "../components/CarCard";
 import { waLink, type Car } from "../data";
@@ -67,6 +67,7 @@ function Compare({cars}:{cars:Car[]}) {
 
 export default function LandingPage() {
   const {dark} = useApp();
+  const catalogueStatus = useCatalogueStatus();
   const cars = usePublishedVehicles().filter(car=>car.stock).sort((a,b)=>Number(b.featured)-Number(a.featured));
   const [body,setBody] = useState("");
   const types = [...new Set(cars.map(car=>car.type))];
@@ -145,7 +146,7 @@ export default function LandingPage() {
           </button>)}
         </div>}
         <div className="grid-cars">{matches.slice(0,3).map(c=><CarCard key={c.id} car={c}/>)}</div>
-        {!cars.length && <p className="muted">Ask us about current availability or explore the showroom.</p>}
+        {!cars.length && <p className="muted">{catalogueStatus==="loading" ? "Loading vehicles…" : "Ask us about current availability or explore the showroom."}</p>}
       </motion.section>
       {cars.length>=2 && <Compare cars={cars}/>}
       <section>
