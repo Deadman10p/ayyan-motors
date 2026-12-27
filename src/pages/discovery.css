@@ -1,0 +1,57 @@
+.body-options{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 24px}
+.body-options button{border-radius:40px;background:none;border:1px solid var(--line);font-size:14px;cursor:pointer;padding:9px 17px;min-height:42px;transition:background .2s,color .2s}
+.body-options button span{margin-left:5px;font-size:12px;opacity:.74}
+.body-options button:hover{background:var(--paper2)}
+.body-options button[aria-pressed=true]{color:var(--paper);background:var(--ink)}
+.home-compare,.home-faq{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3vw;align-items:start}
+.home-compare{border-block:1px solid var(--line);padding-block:clamp(32px,5vw,74px)}
+.home-content :is(.compare-intro,.home-faq,.dealer-strip) h2{font-size:clamp(32px,3.2vw,48px);line-height:1.08;margin:0 0 20px;text-wrap:balance}
+.compare-intro .muted{max-width:30ch;margin-bottom:24px}
+.compare-choice{min-width:0}
+.compare-choice select{width:100%;background:var(--paper);border:none;border-bottom:1px solid var(--line);padding:12px 0;margin-bottom:16px;font:500 clamp(17px,1.4vw,22px)/1.3 var(--serif);text-overflow:ellipsis;cursor:pointer}
+.compare-photo{display:block;overflow:hidden;border-radius:16px;background:var(--paper2);margin-bottom:16px}
+.compare-photo img{width:100%;aspect-ratio:1.5;object-fit:cover;transition:transform .45s var(--ease-out);animation:fade-in .45s both}
+.compare-photo:hover img{transform:scale(1.035)}
+.compare-choice strong{display:block;font-size:clamp(16px,1.5vw,22px);overflow-wrap:anywhere}
+.compare-choice dl{font-size:14px;margin:14px 0 20px}
+.compare-choice dl div{display:flex;justify-content:space-between;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
+.compare-choice dt{color:var(--ink2)}
+.compare-choice dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.dealer-strip{position:relative;isolation:isolate;overflow:hidden;border-radius:var(--round);background:#060b19;color:white;padding:clamp(32px,6vw,94px) 6%}
+.dealer-strip img,.dealer-strip:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%;z-index:-2}
+.dealer-strip:before{content:"";z-index:-1;background:linear-gradient(90deg,#030715f2,#040919ce 32%,#04091917 90%)}
+.dealer-strip>div{max-width:460px}
+.dealer-strip .motor-label{color:#ffc3c8}
+.dealer-strip p:not(.motor-label){max-width:40ch;color:#e4e9f4;margin-bottom:26px}
+.dealer-strip a+a{display:inline-flex;align-items:center;gap:8px;margin:14px 0 0 18px;font-size:14px}
+.dealer-strip a+a:hover{text-decoration:underline}
+.motor-services a{height:100%;gap:18px;padding:clamp(18px,2.5vw,36px)}
+.motor-services a small{display:block;font:400 15px/1.5 var(--sans);letter-spacing:0;color:var(--ink2);margin-top:8px}
+.motor-services a svg{flex:none}
+.home-faq{grid-template-columns:1fr 2fr}
+.home-faq details{border-top:1px solid var(--line)}
+.home-faq details:last-child{border-bottom:1px solid var(--line)}
+.home-faq summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:21px 0;font:500 clamp(19px,1.6vw,24px)/1.3 var(--serif)}
+.home-faq summary::-webkit-details-marker{display:none}
+.home-faq summary:after{content:"+";font:400 22px var(--sans);color:var(--accent)}
+.home-faq details[open] summary:after{content:"−"}
+.home-faq details p{max-width:60ch;margin:0 30px 26px 0;line-height:1.65;color:var(--ink2);animation:appear .28s var(--ease-out)}
+@media(max-width:960px){
+  .home-compare{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .compare-intro{grid-column:1/-1}
+  .compare-intro .muted{max-width:none;margin-bottom:12px}
+  .home-faq{grid-template-columns:1fr;gap:24px}
+}
+@media(max-width:640px){
+  .body-options button{padding:7px 12px;font-size:13px}
+  .compare-photo img{aspect-ratio:1}
+  .compare-choice dl div{display:block}
+  .compare-choice dt{font-size:12px}
+  .compare-choice strong{font-size:14px}
+  .compare-choice select{font-size:16px}
+  .dealer-strip{padding:130px 22px 32px}
+  .dealer-strip:before{background:linear-gradient(transparent,#030715db 43%,#030715)}
+  .dealer-strip a+a{display:flex;margin:20px 0 0}
+  .dealer-strip img{height:65%}
+  .motor-services a small{font-size:14px}
+}

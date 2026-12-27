@@ -1,6 +1,6 @@
 /* One shell, one navigation and the same surfaces across every route. */
 :root{
-  --bar:76px;
+  --bar:100px;
   --round:29px;
   --serif:Fraunces,Georgia,"Liberation Serif",serif;
   --sans:Archivo,Arial,sans-serif;
@@ -44,12 +44,7 @@ h1,h2,h3{font-weight:500;letter-spacing:-.036em}
 .motor-wordmark img{width:62px;height:62px;flex:none;transition:transform .5s var(--ease-out)}
 .motor-wordmark:hover img{transform:scale(1.07)}
 .site-footer img[src="/logo.svg"]{width:46px;height:46px}
-.motor-links,.motor-tools,.motor-chat{display:flex;align-items:center}
-.motor-links{align-self:stretch;gap:clamp(16px,1.85vw,35px)}
-.motor-links a{display:grid;align-items:center;height:100%;font:500 clamp(14px,1.05vw,16px)/1 var(--serif);color:var(--ink2);position:relative;transition:color .2s}
-.motor-links a:hover,.motor-links a.current{color:var(--ink)}
-.motor-links a:after{content:"";position:absolute;inset:auto 15% -1px;height:2px;background:var(--accent);transform:scaleX(0);transition:transform .35s}
-.motor-links a.current:after,.motor-links a:hover:after{transform:scaleX(1)}
+.motor-tools,.motor-chat{display:flex;align-items:center}
 .motor-tools{gap:3px}
 .motor-tools button,.motor-popover button,.hero-controls button{border:0;cursor:pointer;background:transparent;display:inline-flex;justify-content:center;align-items:center;position:relative}
 .motor-tools button{width:38px;height:38px;border-radius:50%}
@@ -66,7 +61,7 @@ h1,h2,h3{font-weight:500;letter-spacing:-.036em}
 .motor-tools sup{position:absolute;right:0;top:-1px;background:var(--button);border-radius:10px;min-width:16px;color:white;line-height:16px;font-size:10px}
 .motor-tools .small-menu{display:none}
 .motor-popover{position:absolute;right:1.5%;top:calc(100% + 9px);padding:13px;background:var(--surface);border:1px solid var(--line);border-radius:20px;width:min(340px,97%);box-shadow:0 25px 58px #0003;max-height:calc(100dvh - var(--bar) - 64px);overflow:auto;animation:appear .25s var(--ease-out);font-size:14px;overscroll-behavior:contain}
-.motor-popover :is(a,label,strong,button,p){display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:11px 14px;min-height:43px;border-radius:11px;overflow-wrap:anywhere}
+.motor-popover :is(a,label,strong,button,p):not(.gearbox *){display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:11px 14px;min-height:43px;border-radius:11px;overflow-wrap:anywhere}
 .motor-popover label{justify-content:space-between;border-top:1px solid var(--line)}
 .motor-popover select{font:inherit;border:1px solid var(--line);padding:6px 10px;border-radius:12px;background:var(--paper)}
 .motor-popover .basket-line{display:flex;align-items:center;gap:5px;padding:10px 0 10px 12px;border-top:1px solid var(--line)}
@@ -171,12 +166,12 @@ h1,h2,h3{font-weight:500;letter-spacing:-.036em}
 .error-page p.error-code{color:var(--accent)}
 @media(max-width:1240px){
   .motor-chat{display:none}
-  .motor-links{gap:18px}
   .motor-bar{padding-inline:26px}
   .car-card .specs{grid-template-columns:1fr 1fr}
 }
 @media(max-width:1060px){
-  .motor-links,.motor-tools .wide-menu{display:none}
+  :root{--bar:76px}
+  .motor-tools .wide-menu{display:none}
   .motor-tools .small-menu{display:block}
   .motor-chat{display:flex}
   .motor-steps{grid-template-columns:repeat(3,1fr)}

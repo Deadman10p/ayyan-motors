@@ -1,17 +1,29 @@
+import { shareVehicle } from "../shareVehicle";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, CalendarClock, ChevronLeft, ChevronRight, Heart, Phone, Share2 } from "lucide-react";
 import CarCard from "../components/CarCard";
 import { favourites } from "../store";
 import { waLink, type Car } from "../data";
-import { usePublishedVehicles, findPublishedVehicle } from "../adminStore";
+import { usePublishedVehicles, useCatalogueStatus } from "../adminStore";
 import { useApp } from "../context/AppContext";
 import { api, messageOf } from "../api";
 
 export default function CarDetailPage() {
   const { id } = useParams();
   const cars = usePublishedVehicles();
-  const car = id ? cars.find((c) => c.id === id) ?? findPublishedVehicle(id) : undefined;
+  const status = useCatalogueStatus();
+  const car = cars.find(c=>c.id===id);
+
+  if (!car && status === "loading") {
+    return <main className="wrap page"><p role="status" className="muted">Loading vehicle details…</p></main>;
+  }
+  if (!car && status === "error") {
+    return <main className="wrap page">
+      <h1 className="page-title">We couldn’t load this vehicle.</h1>
+      <button className="btn btn-accent" onClick={()=>window.location.reload()}>Try again</button>
+    </main>;
+  }
 
   if (!car) {
     return (
@@ -27,24 +39,7 @@ export default function CarDetailPage() {
 
 function CarDetail({ car, allCars }: { car: Car; allCars: Car[] }) {
   const { fmtPrice, user, signedIn, showToast } = useApp();
-  const handleShare = async () => {
-    const url = window.location.href;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: car.name, text: car.desc, url });
-      } else {
-        await navigator.clipboard.writeText(url);
-        showToast("Link copied. Share it on social media.");
-      }
-    } catch {
-      try {
-        await navigator.clipboard.writeText(url);
-        showToast("Link copied. Share it on social media.");
-      } catch {
-        showToast("Could not copy the link.");
-      }
-    }
-  };
+  const handleShare = () => shareVehicle(car,showToast);
   const handleShowInterest = async () => {
     if (!signedIn || !user) {
       showToast("Sign in to show interest in this vehicle.");

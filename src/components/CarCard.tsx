@@ -1,3 +1,4 @@
+import { shareVehicle } from "../shareVehicle";
 import { Link } from "react-router-dom";
 import { ArrowRight, Heart, Share2 } from "lucide-react";
 import { useApp } from "../context/AppContext";
@@ -16,26 +17,11 @@ export default function CarCard({ car, compare = false, studio = false }: { car:
   const { fmtPrice, showToast } = useApp();
   const saved = favourites.use().includes(car.id);
   const picked = comparison.use().includes(car.id);
-  const to = "/car/" + car.id;
+  const to = "/car/" + encodeURIComponent(car.id);
   const handleShare = async (e: { preventDefault: () => void; stopPropagation: () => void }) => {
     e.preventDefault();
     e.stopPropagation();
-    const url = window.location.origin + to;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: car.name, url });
-      } else {
-        await navigator.clipboard.writeText(url);
-        showToast("Link copied. Share it on social media.");
-      }
-    } catch {
-      try {
-        await navigator.clipboard.writeText(url);
-        showToast("Link copied. Share it on social media.");
-      } catch {
-        showToast("Could not copy the link.");
-      }
-    }
+    await shareVehicle(car,showToast);
   };
   return (
     <article className="car-card">

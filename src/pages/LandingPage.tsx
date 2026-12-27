@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
-import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Car, Heart, Pause, Play, Search, Truck } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Car as CarIcon, Heart, Pause, Play, Search, Truck } from "lucide-react";
 import { useApp } from "../context/AppContext";
-import { usePublishedVehicles } from "../adminStore";
+import { usePublishedVehicles, useCatalogueStatus } from "../adminStore";
 import { usePreference } from "../preferences";
 import CarCard from "../components/CarCard";
+import { waLink, type Car } from "../data";
+import "./discovery.css";
 
 const slideDuration = 6500;
 const slides = [
@@ -15,14 +17,62 @@ const slides = [
   {image:"bmw", title:["Ready to bid?"], copy:"Explore auction lots and apply for bidder access.", label:"View auctions", url:"/auctions"}
 ];
 const steps = [
-  {icon:Search, label:"Browse vehicles"},{icon:Car,label:"Check the details"},
+  {icon:Search, label:"Browse vehicles"},{icon:CarIcon,label:"Check the details"},
   {icon:Heart,label:"Show interest"},{icon:CalendarDays,label:"Book a test drive"},{icon:Truck,label:"Arrange delivery"}
 ];
-const services = [["Showroom","/showroom"],["Marketplace","/marketplace"],["Auctions","/auctions"],["Accessories","/accessories"]];
+const services = [
+  ["Showroom","/showroom","Browse the collection by make and model."],
+  ["Marketplace","/marketplace","Apply to list your own vehicle."],
+  ["Auctions","/auctions","See available lots and register to bid."],
+  ["Accessories","/accessories","Find parts and extras for your car."]
+];
+const questions = [
+  ["Can I see the actual vehicle?", "Open any listing to see the dealer’s photo gallery. On the vehicles page, switch on Real photos to browse the listings without illustrations."],
+  ["How do I arrange a test drive?", "Choose a vehicle, then select Book a test drive. WhatsApp opens with the vehicle already in your message. Suggest a day and time and wait for the team to confirm."],
+  ["What should I ask about delivery?", "Send the listing and your destination to the team. Ask for the delivery cost, expected arrival date and which documents are included before you agree to buy."],
+  ["Can I sell my own car?", "Use the seller application in Marketplace. Include your contact information and vehicle details so the team can follow up."],
+];
+
+function Compare({cars}:{cars:Car[]}) {
+  const {fmtPrice}=useApp();
+  const [pair,setPair]=useState(["",""]);
+  const first=cars.find(c=>c.id===pair[0]) ?? cars.find(c=>cars.some(other=>other!==c && other.type===c.type)) ?? cars[0];
+  const second=cars.find(c=>c.id===pair[1] && c!==first) ?? cars.find(c=>c!==first && c.type===first.type) ?? cars.find(c=>c!==first);
+  if(!first || !second) return null;
+  return <section className="home-compare" aria-labelledby="compare-title">
+    <div className="compare-intro">
+      <p className="motor-label">Side by side</p>
+      <h2 id="compare-title">Which one fits?</h2>
+      <p className="muted">Pick two vehicles to compare their prices, mileage and specifications.</p>
+      <Link className="text-link" to="/showroom">Explore the showroom <ArrowRight size={16}/></Link>
+    </div>
+    {[first,second].map((car,i)=>{
+      const other=i===0 ? second : first;
+      return <div className="compare-choice" key={i}>
+        <select aria-label={i===0?"First vehicle":"Second vehicle"} value={car.id}
+          onChange={e=>setPair(i===0?[e.target.value,other.id]:[other.id,e.target.value])}>
+          {cars.map(c=><option key={c.id} value={c.id} disabled={c===other}>{c.make} {c.model} · {c.year}</option>)}
+        </select>
+        <Link to={"/car/"+car.id} className="compare-photo">
+          <img loading="lazy" key={car.id} src={car.gallery[0]?.src || car.image} alt={car.name} style={{objectPosition:car.gallery[0]?.pos || car.pos}}/>
+        </Link>
+        <strong className="num">{fmtPrice(car.price)}</strong>
+        <dl>{[["Year",car.year],["Mileage",car.km.toLocaleString("en-US")+" km"],["Fuel",car.fuel],["Transmission",car.gear]].map(([label,value])=>
+          <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        <Link to={"/car/"+car.id} className="text-link">View details <ArrowUpRight size={16}/></Link>
+      </div>
+    })}
+  </section>;
+}
 
 export default function LandingPage() {
   const {dark} = useApp();
-  const cars = usePublishedVehicles();
+  const catalogueStatus = useCatalogueStatus();
+  const cars = usePublishedVehicles().filter(car=>car.stock).sort((a,b)=>Number(b.featured)-Number(a.featured));
+  const [body,setBody] = useState("");
+  const types = [...new Set(cars.map(car=>car.type))];
+  const filter = types.includes(body) ? body : "";
+  const matches = filter ? cars.filter(car=>car.type===filter) : cars;
   const reduced = useReducedMotion();
   const [slide, setSlide] = usePreference("slide",0,"sessionStorage",v=>typeof v==="number" && Number.isInteger(v) && !!slides[v]);
   const [paused,setPaused] = usePreference("carousel-manually-paused",false);
@@ -89,10 +139,16 @@ export default function LandingPage() {
     <div className="wrap home-content">
       <motion.section initial={reduced?false:{opacity:0,y:20}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.08}} transition={{duration:.55}}>
         <p className="motor-label">Ayyan Motors · Kampala</p>
-        <div className="motor-heading"><h2>For sale now</h2><Link className="text-link" to="/vehicles">All vehicles <ArrowRight size={16}/></Link></div>
-        <div className="grid-cars">{cars.slice(0,3).map(c=><CarCard key={c.id} car={c}/>)}</div>
-        {!cars.length && <p className="muted">Ask us about current availability or explore the showroom.</p>}
+        <div className="motor-heading"><h2>For sale now</h2><Link className="text-link" to={filter?"/vehicles?type="+encodeURIComponent(filter):"/vehicles?all=1"}>{filter?"See all in "+filter:"All vehicles"} <ArrowRight size={16}/></Link></div>
+        {types.length>1 && <div className="body-options" role="group" aria-label="Browse by body type">
+          {["",...types].map(t=><button key={t} aria-pressed={filter===t} onClick={()=>setBody(t)}>
+            {t || "All types"} <span>{t?cars.filter(c=>c.type===t).length:cars.length}</span>
+          </button>)}
+        </div>}
+        <div className="grid-cars">{matches.slice(0,3).map(c=><CarCard key={c.id} car={c}/>)}</div>
+        {!cars.length && <p className="muted">{catalogueStatus==="loading" ? "Loading vehicles…" : "Ask us about current availability or explore the showroom."}</p>}
       </motion.section>
+      {cars.length>=2 && <Compare cars={cars}/>}
       <section>
         <p className="motor-label">How it works</p>
         <div className="motor-heading"><h2>From search to delivery</h2><Link to="/vehicles" className="text-link">Choose a test drive <ArrowRight size={16}/></Link></div>
@@ -101,10 +157,28 @@ export default function LandingPage() {
             <Icon size={21}/><span>0{i+1}</span><strong>{label}</strong>
           </motion.li>)}</ol>
       </section>
-      <section className="motor-services">{services.map(([label,url],i)=>
+      <section className="dealer-strip">
+        <img loading="lazy" src={dark?"/images/lot-night.jpg":"/images/lot-day.jpg"} alt="" />
+        <div>
+          <p className="motor-label">Kampala · Uganda</p>
+          <h2>Meet us on Rubaga Road.</h2>
+          <p>Visit our office at Access Building, Room 302. Message us first to confirm where to view the vehicle you have in mind.</p>
+          <a href={waLink("Hello Ayyan Motors, I would like to arrange a vehicle viewing.")} className="motor-cta" target="_blank" rel="noopener noreferrer">Arrange a viewing <ArrowUpRight size={17}/></a>
+          <Link to="/about">Contact details <ArrowRight size={15}/></Link>
+        </div>
+      </section>
+      <section aria-label="Services" className="motor-services">{services.map(([label,url,copy],i)=>
         <motion.div key={label} initial={reduced?false:{opacity:0,y:18}} whileInView={{opacity:1,y:0}} viewport={{once:true}} transition={{delay:i*.06}}>
-          <Link to={url}>{label}<ArrowUpRight/></Link>
+          <Link to={url}><span>{label}<small>{copy}</small></span><ArrowUpRight/></Link>
         </motion.div>)}</section>
+      <section className="home-faq">
+        <div><p className="motor-label">Buyer’s guide</p><h2>Before you visit</h2>
+          <a className="text-link" href={waLink("Hello Ayyan Motors, I have a question about buying a car.")} target="_blank" rel="noopener noreferrer">Ask us on WhatsApp <ArrowUpRight size={16}/></a>
+        </div>
+        <div>{questions.map(([title,answer])=><details key={title}>
+          <summary>{title}</summary><p>{answer}</p>
+        </details>)}</div>
+      </section>
     </div>
   </main>;
 }
