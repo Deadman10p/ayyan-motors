@@ -1,3 +1,5 @@
+import { Modal, Field, Editor, Photos } from "./AdminFields";
+import "./admin.css";
 import { usePreference } from "../preferences";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -16,7 +18,8 @@ import {
   Settings,
   Store,
   Users,
-  X,
+  ArrowUpRight,
+  CheckCircle2,
 } from "lucide-react";
 import {
   addAuction,
@@ -67,76 +70,18 @@ import { messageOf } from "../api";
 
 const NAV_SECTIONS = [
   { key: "overview", label: "Overview", icon: LayoutDashboard },
-  { key: "vehicles", label: "Vehicle Inventory", icon: Car },
+  { key: "vehicles", label: "Vehicles", icon: Car },
   { key: "marketplace", label: "Marketplace", icon: Store },
   { key: "auctions", label: "Auctions", icon: Gavel },
   { key: "accessories", label: "Accessories", icon: Package },
-  { key: "customers", label: "Customers & CRM", icon: Users },
-  { key: "feedback", label: "Feedback & Reviews", icon: MessageSquare },
+  { key: "customers", label: "Customers", icon: Users },
+  { key: "feedback", label: "Feedback", icon: MessageSquare },
   { key: "notifications", label: "Notifications", icon: Megaphone },
-  { key: "reports", label: "Reports & Analytics", icon: BarChart3 },
-  { key: "admin", label: "Administration & Settings", icon: Settings },
+  { key: "reports", label: "Reports", icon: BarChart3 },
+  { key: "admin", label: "Settings", icon: Settings },
 ] as const;
 
 type SectionKey = (typeof NAV_SECTIONS)[number]["key"];
-
-function Modal({
-  title,
-  onClose,
-  children,
-  width = 720,
-}: {
-  title: string;
-  onClose: () => void;
-  children: ReactNode;
-  width?: number;
-}) {
-  return (
-    <div
-      onClick={onClose}
-      style={{
-        position: "fixed",
-        inset: 0,
-        background: "rgba(0,0,0,.45)",
-        zIndex: 200,
-        display: "grid",
-        placeItems: "center",
-        padding: 16,
-      }}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className="panel"
-        style={{
-          width: "min(" + width + "px, 100%)",
-          maxHeight: "90vh",
-          overflowY: "auto",
-          padding: 24,
-          background: "var(--surface)",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 16,
-            gap: 12,
-          }}
-        >
-          <h2 style={{ fontSize: 22, margin: 0 }}>{title}</h2>
-          <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>
-            <X size={18} aria-hidden />
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
 
 const TONE: Record<string, { bg: string; color: string }> = {
   green: { bg: "rgba(28,128,72,.14)", color: "#1c8048" },
@@ -149,7 +94,7 @@ const TONE: Record<string, { bg: string; color: string }> = {
 function Badge({ label, tone = "grey" }: { label: string; tone?: keyof typeof TONE }) {
   const c = TONE[tone];
   return (
-    <span
+    <span className={"desk-badge "+tone}
       style={{
         display: "inline-block",
         padding: "2px 9px",
@@ -315,15 +260,15 @@ const emptyProductForm: ProductFormState = {
   publication: "draft",
 };
 
-function productToForm(p: Product): ProductFormState {
+function productToForm(p: Product & { extraImages?:string[] }): ProductFormState {
   return {
     name: p.name,
     sku: p.sku,
     category: p.category,
     brand: p.brand,
     description: p.note,
-    mainImage: p.img,
-    images: "",
+    mainImage: p.img === "/images/cars/raptor-1.jpg" ? "" : p.img,
+    images: (p.extraImages || []).join("\n"),
     price: String(p.price),
     stock: String(p.stock),
     lowStockThreshold: String(p.lowStockThreshold),
@@ -392,23 +337,6 @@ function formToAuctionInput(f: AuctionFormState): AuctionInput {
   };
 }
 
-const inputStyle: React.CSSProperties = { marginBottom: 12 };
-
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <div style={inputStyle}>
-      <label className="flabel">{label}</label>
-      {children}
-    </div>
-  );
-}
-
 /* ------------------------------------------------------------------ */
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
@@ -459,7 +387,6 @@ export default function AdminPage() {
   const [vehicleModal, setVehicleModal] = useState<
     null | { mode: "add" } | { mode: "edit"; id: string }
   >(null);
-  const [vehicleStep, setVehicleStep] = useState(1);
   const [vehicleForm, setVehicleForm] = useState<VehicleFormState>(emptyVehicleForm);
   const [vehicleError, setVehicleError] = useState("");
   const [vehicleQuery, setVehicleQuery] = useState("");
@@ -524,7 +451,6 @@ export default function AdminPage() {
   const openVehicleModal = (target: null | { mode: "add" } | { mode: "edit"; id: string }) => {
     setVehicleModal(target);
     setVehicleError("");
-    setVehicleStep(1);
     if (target?.mode === "edit") {
       const v = vehicles.find((x) => x.id === target.id);
       setVehicleForm(v ? vehicleToForm(v) : emptyVehicleForm);
@@ -534,6 +460,7 @@ export default function AdminPage() {
   };
 
   const submitVehicle = async () => {
+    setVehicleError("");
     const f = vehicleForm;
     if (
       !f.make.trim() ||
@@ -546,12 +473,10 @@ export default function AdminPage() {
       !f.price
     ) {
       setVehicleError("Fill in make, model, year, body type, fuel, gearbox, colour and price.");
-      setVehicleStep(1);
       return;
     }
     if (Number(f.price) <= 0) {
       setVehicleError("Price must be greater than zero.");
-      setVehicleStep(3);
       return;
     }
     const input = formToVehicleInput(f);
@@ -575,6 +500,7 @@ export default function AdminPage() {
   };
 
   const submitProduct = async () => {
+    setProductError("");
     const f = productForm;
     if (!f.name.trim() || !f.sku.trim() || !f.category.trim() || !f.price) {
       setProductError("Fill in product name, SKU, category and price.");
@@ -604,7 +530,7 @@ export default function AdminPage() {
     const p = products.find((x) => x.id === stockModal.id);
     if (!p) return;
     const next = Number(stockQty);
-    if (Number.isNaN(next) || next < 0) {
+    if (!stockQty.trim() || !Number.isInteger(next) || next < 0) {
       showToast("Enter a valid stock quantity.");
       return;
     }
@@ -622,6 +548,7 @@ export default function AdminPage() {
   };
 
   const submitAuction = async () => {
+    setAuctionError("");
     const f = auctionForm;
     if (!f.car.trim() || !f.startingPrice) {
       setAuctionError("Fill in the vehicle name and starting price.");
@@ -629,6 +556,10 @@ export default function AdminPage() {
     }
     if (Number(f.startingPrice) <= 0) {
       setAuctionError("Starting price must be greater than zero.");
+      return;
+    }
+    if (f.opensAt && f.closesAt && f.closesAt<=f.opensAt) {
+      setAuctionError("Choose a closing time after the opening time.");
       return;
     }
     const ok = await run(addAuction(formToAuctionInput(f)), "Auction created.");
@@ -717,100 +648,42 @@ export default function AdminPage() {
     if (queuedNotifications.length)
       attention.push({ text: "Notifications queued for delivery", count: queuedNotifications.length, go: "notifications" });
 
-    return (
-      <div>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-            gap: 14,
-            marginBottom: 24,
-          }}
-        >
-          {metrics.map((m) => (
-            <div key={m.label} className="panel" style={{ padding: 18 }}>
-              <p className="muted" style={{ margin: "0 0 6px", fontSize: 13 }}>
-                {m.label}
-              </p>
-              <p className="num" style={{ fontSize: 30, fontWeight: 800, margin: 0, lineHeight: 1.1 }}>
-                {m.value}
-              </p>
-              <p className="muted" style={{ fontSize: 12, margin: "4px 0 0" }}>
-                {m.note}
-              </p>
-            </div>
-          ))}
+    const targets:SectionKey[]=["vehicles","vehicles","accessories","auctions","marketplace","feedback","notifications","reports"];
+    return <div className="desk-overview">
+      <section className="desk-hero">
+        <p>AYYAN MOTORS</p>
+        <h1>Dealership overview</h1>
+        <div>
+          <button type="button" className="btn btn-accent" onClick={()=>openVehicleModal({mode:"add"})}><Plus size={16}/>Add vehicle</button>
+          <button type="button" className="btn btn-ghost" onClick={()=>openProductModal({mode:"add"})}>Add product</button>
+          <button type="button" className="btn btn-ghost" onClick={()=>setAuctionModal(true)}>New auction</button>
         </div>
-
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%,320px), 1fr))", gap: 16 }}>
-          <div className="panel" style={{ padding: 20 }}>
-            <h3 style={{ fontSize: 18, margin: "0 0 6px" }}>Attention queue</h3>
-            <p className="muted" style={{ fontSize: 14, margin: "0 0 12px" }}>
-              Items that need an administrator.
-            </p>
-            {attention.length === 0 ? (
-              <p className="muted" style={{ fontSize: 14, margin: 0 }}>
-                Nothing needs attention right now.
-              </p>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {attention.map((a) => (
-                  <button
-                    key={a.text}
-                    type="button"
-                    onClick={() => setSection(a.go)}
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      gap: 10,
-                      padding: 12,
-                      background: "var(--paper)",
-                      border: "1px solid var(--line)",
-                      borderRadius: 10,
-                      cursor: "pointer",
-                      textAlign: "left",
-                      width: "100%",
-                    }}
-                  >
-                    <span style={{ fontSize: 14 }}>{a.text}</span>
-                    <Badge label={String(a.count)} tone="red" />
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="panel" style={{ padding: 20 }}>
-            <h3 style={{ fontSize: 18, margin: "0 0 6px" }}>Recent activity</h3>
-            <p className="muted" style={{ fontSize: 14, margin: "0 0 12px" }}>
-              Latest recorded actions.
-            </p>
-            {audit.length === 0 ? (
-              <p className="muted" style={{ fontSize: 14, margin: 0 }}>
-                No actions recorded yet. Add a vehicle, approve an application or adjust stock.
-              </p>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {audit.slice(0, 8).map((e) => (
-                  <div key={e.id} style={{ padding: 12, background: "var(--paper)", borderRadius: 10 }}>
-                    <p style={{ fontSize: 14, margin: 0, fontWeight: 600 }}>
-                      {e.action} · {e.target}
-                    </p>
-                    <p className="muted" style={{ fontSize: 12, margin: "2px 0 0" }}>
-                      {e.detail}
-                    </p>
-                    <p className="muted" style={{ fontSize: 11, margin: "4px 0 0" }}>
-                      {new Date(e.at).toLocaleString()} · {e.admin}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+      </section>
+      <div className="desk-metrics">
+        {metrics.map((m,i)=><button key={m.label} type="button" onClick={()=>setSection(targets[i])}>
+          <span>{m.label} <ArrowUpRight size={14}/></span>
+          <strong>{m.value}</strong><small>{m.note}</small>
+        </button>)}
       </div>
-    );
+      <div className="desk-inbox">
+        <section className="panel">
+          <h2>Needs attention</h2>
+          {!attention.length && <p className="desk-clear"><CheckCircle2 size={18}/> No pending tasks</p>}
+          {attention.map(a=><button key={a.text} onClick={()=>setSection(a.go)}>
+            <span>{a.text}</span><Badge label={String(a.count)} tone="red"/><ArrowUpRight size={15}/>
+          </button>)}
+        </section>
+        <section className="panel">
+          <h2>Recent activity</h2>
+          {!audit.length && <p className="muted">No activity recorded yet.</p>}
+          {audit.slice(0,8).map(e=><div className="desk-event" key={e.id}>
+            <strong>{e.action} · {e.target}</strong>
+            {e.detail && <div>{e.detail}</div>}
+            <small>{e.admin} · {new Date(e.at).toLocaleString()}</small>
+          </div>)}
+        </section>
+      </div>
+    </div>;
   };
 
   /* ---------------- Vehicles ---------------- */
@@ -849,7 +722,7 @@ export default function AdminPage() {
 
       <div className="toolbar" style={{ marginBottom: 14 }}>
         <input
-          className="field"
+          className="field" aria-label="Search inventory"
           style={{ flex: "1 1 220px" }}
           type="search"
           placeholder="Search make, model or stock ID"
@@ -859,7 +732,7 @@ export default function AdminPage() {
         <select
           className="field"
           style={{ width: "auto" }}
-          value={vehicleFilter}
+          aria-label="Filter inventory by status" value={vehicleFilter}
           onChange={(e) => setVehicleFilter(e.target.value)}
         >
           <option value="all">All statuses</option>
@@ -873,120 +746,41 @@ export default function AdminPage() {
         </select>
       </div>
 
-      <div className="panel" style={{ padding: 8, overflowX: "auto" }}>
-        <table>
-          <thead>
-            <tr>
-              <Th>Vehicle</Th>
-              <Th>Stock ID</Th>
-              <Th>Year</Th>
-              <Th>Mileage</Th>
-              <Th>Fuel</Th>
-              <Th>Gearbox</Th>
-              <Th>Price</Th>
-              <Th>Availability</Th>
-              <Th>Publication</Th>
-              <Th>Actions</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredVehicles.length === 0 ? (
-              <Empty colSpan={10} text="No vehicles match. Add a vehicle to get started." />
-            ) : (
-              filteredVehicles.map((v) => (
-                <tr key={v.id}>
-                  <td>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                      <img
-                        src={v.image}
-                        alt=""
-                        width={56}
-                        height={42}
-                        style={{ objectFit: "cover", borderRadius: 6, flexShrink: 0 }}
-                      />
-                      <div>
-                        <div style={{ fontWeight: 600 }}>{v.name}</div>
-                        {v.featured ? <Badge label="Featured" tone="blue" /> : null}
-                      </div>
-                    </div>
-                  </td>
-                  <td className="muted" style={{ fontSize: 13 }}>{v.id}</td>
-                  <td className="num">{v.year}</td>
-                  <td className="num">{v.km.toLocaleString()}</td>
-                  <td>{v.fuel}</td>
-                  <td>{v.gear}</td>
-                  <td className="num">{fmtPrice(v.price)}</td>
-                  <td>
-                    <select
-                      aria-label={"Availability for " + v.name}
-                      className="field"
-                      style={{ minHeight: 34, padding: "4px 8px", fontSize: 13 }}
-                      value={v.availability}
-                      onChange={(e) => {
-                        void run(setVehicleAvailability(v.id, e.target.value as Availability), "Availability updated.");
-                      }}
-                    >
-                      <option value="available">Available</option>
-                      <option value="reserved">Reserved</option>
-                      <option value="sold">Sold</option>
-                      <option value="unavailable">Unavailable</option>
-                    </select>
-                  </td>
-                  <td>
-                    <select
-                      aria-label={"Publication for " + v.name}
-                      className="field"
-                      style={{ minHeight: 34, padding: "4px 8px", fontSize: 13 }}
-                      value={v.publication}
-                      onChange={(e) => {
-                        void run(setVehiclePublication(v.id, e.target.value as Publication), "Publication updated.");
-                      }}
-                    >
-                      <option value="draft">Draft</option>
-                      <option value="published">Published</option>
-                      <option value="archived">Archived</option>
-                    </select>
-                  </td>
-                  <td>
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                      <button
-                        type="button"
-                        className="btn btn-ghost"
-                        style={{ padding: "6px 10px", fontSize: 13, minHeight: 34 }}
-                        onClick={() => openVehicleModal({ mode: "edit", id: v.id })}
-                      >
-                        <Pencil size={14} aria-hidden /> Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-ghost"
-                        style={{ padding: "6px 10px", fontSize: 13, minHeight: 34 }}
-                        onClick={() => {
-                          void run(setVehicleFeatured(v.id, !v.featured), v.featured ? "Unfeatured." : "Featured.");
-                        }}
-                      >
-                        {v.featured ? "Unfeature" : "Feature"}
-                      </button>
-                      {v.publication !== "archived" ? (
-                        <button
-                          type="button"
-                          className="btn btn-ghost"
-                          style={{ padding: "6px 10px", fontSize: 13, minHeight: 34 }}
-                          onClick={() => {
-                            if (!window.confirm("Archive " + v.name + "? It will be removed from the public site.")) return;
-                            void run(archiveVehicle(v.id), "Vehicle archived.");
-                          }}
-                        >
-                          <Archive size={14} aria-hidden /> Archive
-                        </button>
-                      ) : null}
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+      <div className="desk-stock panel">
+        {!filteredVehicles.length && <p className="muted">No matching vehicles.</p>}
+        {filteredVehicles.map(v=><article key={v.id}>
+          <div className="desk-identity">
+            <img src={v.gallery[0]?.src || v.image} alt="" loading="lazy"/>
+            <div>
+              <strong>{v.name}</strong>
+              <small>{v.year} · {v.km.toLocaleString()} km · {v.fuel} · {v.gear}</small>
+              <small>ID {v.id}</small>
+            </div>
+          </div>
+          <div className="desk-amount">{fmtPrice(v.price)}{v.featured && <Badge label="Featured" tone="blue"/>}</div>
+          <div className="desk-status">
+            <select className="field" aria-label={"Availability for "+v.name} value={v.availability}
+              onChange={e=>void run(setVehicleAvailability(v.id,e.target.value as Availability),"Availability updated.")}>
+              <option value="available">Available</option>
+              <option value="reserved">Reserved</option>
+              <option value="sold">Sold</option>
+              <option value="unavailable">Unavailable</option>
+            </select>
+            <select className="field" aria-label={"Publication for "+v.name} value={v.publication}
+              onChange={e=>void run(setVehiclePublication(v.id,e.target.value as Publication),"Publication updated.")}>
+              <option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option>
+            </select>
+          </div>
+          <div className="desk-row-actions">
+            <button type="button" className="btn btn-ghost" onClick={()=>openVehicleModal({mode:"edit",id:v.id})}><Pencil size={14}/>Edit</button>
+            <button type="button" className="btn btn-ghost" onClick={()=>void run(setVehicleFeatured(v.id,!v.featured),v.featured?"Unfeatured.":"Featured.")}>
+              {v.featured?"Unfeature":"Feature"}
+            </button>
+            {v.publication!=="archived" && <button className="icon-btn" title="Archive" aria-label={"Archive "+v.name} onClick={()=>{
+              if(window.confirm("Archive "+v.name+"? It will be removed from the public site.")) void run(archiveVehicle(v.id),"Vehicle archived.");
+            }}><Archive size={15}/></button>}
+          </div>
+        </article>)}
       </div>
     </div>
   );
@@ -2069,363 +1863,112 @@ export default function AdminPage() {
 
   return (
     <div style={{ minHeight: "100vh", position: "relative" }}>
-      <main className="wrap page admin-main">
-        <p className="motor-label">Administration · {user?.name}</p>
-        <h1 className="page-title">Dealership overview</h1>
-        <div className="account-layout">
-          <nav className="account-nav panel" aria-label="Administration sections">
-            {NAV_SECTIONS.map(({key, icon: Icon, label}) => (
-              <button key={key} type="button" aria-current={section===key} onClick={()=>setSection(key)}>
-                <Icon size={18} aria-hidden />{label}
+      <main className="wrap page admin-main desk">
+        <aside className="desk-sidebar">
+          <div className="desk-user">
+            <span>{user?.name?.slice(0,1).toUpperCase()}</span>
+            <div><strong>{user?.name}</strong><small>Administrator</small></div>
+          </div>
+          <nav aria-label="Administration sections">
+            {NAV_SECTIONS.map(({key,icon:Icon,label})=>(
+              <button key={key} aria-current={section===key?"page":undefined} onClick={()=>setSection(key)}>
+                <Icon size={17}/>{label}
               </button>
             ))}
           </nav>
-          <section className="admin-content">{renderContent()}</section>
-        </div>
+          <label className="desk-switch">Administration
+            <select aria-label="Administration section" className="field" value={section} onChange={e=>setSection(e.target.value as SectionKey)}>
+              {NAV_SECTIONS.map(s=><option value={s.key} key={s.key}>{s.label}</option>)}
+            </select>
+          </label>
+        </aside>
+        <section className="admin-content">
+          {section!=="overview" && <h1 className="visually-hidden">{NAV_SECTIONS.find(s=>s.key===section)?.label}</h1>}
+          {renderContent()}
+        </section>
       </main>
 
-      {/* Vehicle modal */}
-      {vehicleModal ? (
-        <Modal
-          title={vehicleModal.mode === "edit" ? "Edit vehicle" : "Add vehicle"}
-          onClose={() => setVehicleModal(null)}
-          width={760}
-        >
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 16 }}>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => setVehicleStep(n)}
-                className={vehicleStep === n ? "chip chip-accent" : "chip"}
-                style={{ cursor: "pointer", font: "inherit" }}
-              >
-                {["1 Identity", "2 Specs", "3 Pricing", "4 Media", "5 Publish"][n - 1]}
-              </button>
-            ))}
-          </div>
+      {vehicleModal && <Modal title={vehicleModal.mode==="edit"?"Edit vehicle":"Add vehicle"} onClose={()=>setVehicleModal(null)} width={810}>
+        <Editor submit={submitVehicle} cancel={()=>setVehicleModal(null)} error={vehicleError} save={vehicleForm.publication==="published"?"Save and publish":vehicleForm.publication==="draft"?"Save draft":"Save changes"}>
+          <fieldset>
+            <legend>Vehicle details</legend>
+            <Field label="Make"><input className="field" required pattern=".*\S.*" list="desk-makes" placeholder="Toyota" value={vehicleForm.make} onChange={e=>setVehicleForm(prev=>({...prev,make:e.target.value}))}/></Field>
+            <Field label="Model"><input className="field" required pattern=".*\S.*" list="desk-models" placeholder="Land Cruiser" value={vehicleForm.model} onChange={e=>setVehicleForm(prev=>({...prev,model:e.target.value}))}/></Field>
+            <Field label="Year"><input className="field" type="number" inputMode="numeric" required min="1900" max="2100" value={vehicleForm.year} onChange={e=>setVehicleForm(prev=>({...prev,year:e.target.value}))}/></Field>
+            <Field label="Body type"><input className="field" required pattern=".*\S.*" list="desk-bodies" value={vehicleForm.type} onChange={e=>setVehicleForm(prev=>({...prev,type:e.target.value}))}/></Field>
+            <Field label="Fuel"><input className="field" required pattern=".*\S.*" list="desk-fuels" value={vehicleForm.fuel} onChange={e=>setVehicleForm(prev=>({...prev,fuel:e.target.value}))}/></Field>
+            <Field label="Transmission"><input className="field" required pattern=".*\S.*" list="desk-gears" value={vehicleForm.gear} onChange={e=>setVehicleForm(prev=>({...prev,gear:e.target.value}))}/></Field>
+            <Field label="Colour"><input className="field" required pattern=".*\S.*" placeholder="Pearl white" value={vehicleForm.color} onChange={e=>setVehicleForm(prev=>({...prev,color:e.target.value}))}/></Field>
+            <Field label="Mileage (km)"><input className="field" type="number" min="0" step="1" inputMode="numeric" required value={vehicleForm.km} onChange={e=>setVehicleForm(prev=>({...prev,km:e.target.value}))}/></Field>
+            <Field label="Selling price (USD)"><input className="field" type="number" min="0.01" step="0.01" inputMode="decimal" required placeholder="45000" value={vehicleForm.price} onChange={e=>setVehicleForm(prev=>({...prev,price:e.target.value}))}/></Field>
+          </fieldset>
+          <datalist id="desk-makes">{[...new Set(vehicles.map(v=>v.make))].map(v=><option key={v}>{v}</option>)}</datalist>
+          <datalist id="desk-models">{[...new Set(vehicles.filter(v=>v.make===vehicleForm.make).map(v=>v.model))].map(v=><option key={v}>{v}</option>)}</datalist>
+          <datalist id="desk-bodies">{["SUV","Saloon","Hatchback","Truck","Van","Coupe","Ambulance","Bus"].map(v=><option key={v}>{v}</option>)}</datalist>
+          <datalist id="desk-fuels">{["Petrol","Diesel","Hybrid","Electric","Plug-in hybrid"].map(v=><option key={v}>{v}</option>)}</datalist>
+          <datalist id="desk-gears"><option>Automatic</option><option>Manual</option><option>CVT</option></datalist>
+          <details><summary>More specifications and pricing</summary>
+            <fieldset>
+              <Field label="Trim"><input className="field" placeholder="VX" value={vehicleForm.trim} onChange={e=>setVehicleForm(prev=>({...prev,trim:e.target.value}))}/></Field>
+              <Field label="VIN or chassis number"><input className="field" maxLength={80} value={vehicleForm.vin} onChange={e=>setVehicleForm(prev=>({...prev,vin:e.target.value}))}/></Field>
+              <Field label="Engine capacity"><input className="field" placeholder="2,800 cc" value={vehicleForm.engine} onChange={e=>setVehicleForm(prev=>({...prev,engine:e.target.value}))}/></Field>
+              <Field label="Drivetrain"><input className="field" placeholder="4WD" value={vehicleForm.drive} onChange={e=>setVehicleForm(prev=>({...prev,drive:e.target.value}))}/></Field>
+              <Field label="Previous price (USD)"><input className="field" type="number" min="0.01" step="0.01" inputMode="decimal" value={vehicleForm.oldPrice} onChange={e=>setVehicleForm(prev=>({...prev,oldPrice:e.target.value}))}/></Field>
+              {editingVehicle && <small>Price history<br/>{editingVehicle.priceHistory.slice(-3).map(h=>fmtPrice(h.price)+" ("+new Date(h.date).toLocaleDateString()+")").join(" · ")}</small>}
+            </fieldset>
+          </details>
+          <Photos photos={[vehicleForm.mainPhoto,...vehicleForm.photos.split("\n")].filter(Boolean)} limit={40} keepCover={!!editingVehicle}
+            change={items=>setVehicleForm(prev=>({...prev,mainPhoto:items[0]||"",photos:items.slice(1).join("\n")}))}/>
+          <Field label="Description (optional)"><textarea className="field" rows={2} maxLength={5000} placeholder="Condition, service history and highlights"
+            value={vehicleForm.desc} onChange={e=>setVehicleForm({...vehicleForm,desc:e.target.value})}/></Field>
+          <fieldset>
+            <legend>Listing settings</legend>
+            <Field label="Availability"><select className="field" value={vehicleForm.availability}
+              onChange={e=>setVehicleForm({...vehicleForm,availability:e.target.value as Availability})}>
+              <option value="available">Available</option><option value="reserved">Reserved</option><option value="sold">Sold</option><option value="unavailable">Unavailable</option>
+            </select></Field>
+            <Field label="Publication"><select className="field" value={vehicleForm.publication}
+              onChange={e=>setVehicleForm({... vehicleForm,publication:e.target.value as Publication})}>
+              <option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option>
+            </select></Field>
+            <label className="desk-feature"><input type="checkbox" checked={vehicleForm.featured} onChange={e=>setVehicleForm({...vehicleForm,featured:e.target.checked})}/> Feature this vehicle</label>
+          </fieldset>
+        </Editor>
+      </Modal>}
 
-          {vehicleError ? (
-            <p role="alert" style={{ color: "var(--accent)", fontSize: 14, fontWeight: 600 }}>
-              {vehicleError}
-            </p>
-          ) : null}
-
-          {vehicleStep === 1 ? (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 12 }}>
-              <Field label="Make">
-                <input className="field" value={vehicleForm.make} onChange={(e) => setVehicleForm({ ...vehicleForm, make: e.target.value })} />
-              </Field>
-              <Field label="Model">
-                <input className="field" value={vehicleForm.model} onChange={(e) => setVehicleForm({ ...vehicleForm, model: e.target.value })} />
-              </Field>
-              <Field label="Year">
-                <input className="field num" type="number" value={vehicleForm.year} onChange={(e) => setVehicleForm({ ...vehicleForm, year: e.target.value })} />
-              </Field>
-              <Field label="Trim">
-                <input className="field" value={vehicleForm.trim} onChange={(e) => setVehicleForm({ ...vehicleForm, trim: e.target.value })} />
-              </Field>
-              <Field label="VIN / chassis reference">
-                <input className="field" value={vehicleForm.vin} onChange={(e) => setVehicleForm({ ...vehicleForm, vin: e.target.value })} />
-              </Field>
-            </div>
-          ) : null}
-
-          {vehicleStep === 2 ? (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 12 }}>
-              <Field label="Body type">
-                <input className="field" value={vehicleForm.type} onChange={(e) => setVehicleForm({ ...vehicleForm, type: e.target.value })} />
-              </Field>
-              <Field label="Fuel">
-                <input className="field" value={vehicleForm.fuel} onChange={(e) => setVehicleForm({ ...vehicleForm, fuel: e.target.value })} />
-              </Field>
-              <Field label="Transmission">
-                <input className="field" value={vehicleForm.gear} onChange={(e) => setVehicleForm({ ...vehicleForm, gear: e.target.value })} />
-              </Field>
-              <Field label="Engine capacity">
-                <input className="field" value={vehicleForm.engine} onChange={(e) => setVehicleForm({ ...vehicleForm, engine: e.target.value })} />
-              </Field>
-              <Field label="Mileage (km)">
-                <input className="field num" type="number" value={vehicleForm.km} onChange={(e) => setVehicleForm({ ...vehicleForm, km: e.target.value })} />
-              </Field>
-              <Field label="Drivetrain">
-                <input className="field" value={vehicleForm.drive} onChange={(e) => setVehicleForm({ ...vehicleForm, drive: e.target.value })} />
-              </Field>
-              <Field label="Colour">
-                <input className="field" value={vehicleForm.color} onChange={(e) => setVehicleForm({ ...vehicleForm, color: e.target.value })} />
-              </Field>
-            </div>
-          ) : null}
-
-          {vehicleStep === 3 ? (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 12 }}>
-              <Field label="Selling price (USD)">
-                <input className="field num" type="number" value={vehicleForm.price} onChange={(e) => setVehicleForm({ ...vehicleForm, price: e.target.value })} />
-              </Field>
-              <Field label="Old price (optional)">
-                <input className="field num" type="number" value={vehicleForm.oldPrice} onChange={(e) => setVehicleForm({ ...vehicleForm, oldPrice: e.target.value })} />
-              </Field>
-            </div>
-          ) : null}
-
-          {vehicleStep === 4 ? (
-            <>
-              <Field label="Main photo">
-                <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => {
-                      const f = (e.target.files || [])[0];
-                      if (!f || !f.type.startsWith("image/")) return;
-                      const reader = new FileReader();
-                      reader.onload = (ev) => setVehicleForm((prev) => ({ ...prev, mainPhoto: String(ev.target?.result || "") }));
-                      reader.readAsDataURL(f);
-                    }}
-                    style={{ flex: 1, marginRight: 8 }}
-                  />
-                </div>
-                <input
-                  className="field"
-                  value={vehicleForm.mainPhoto}
-                  onChange={(e) => setVehicleForm({ ...vehicleForm, mainPhoto: e.target.value })}
-                  placeholder="/images/cars/raptor-1.jpg (main/cover)"
-                />
-              </Field>
-              <Field label="Sub-pictures">
-                <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={(e) => {
-                      const files = Array.from(e.target.files || []);
-                      const newPhotos = files
-                        .filter((f) => f.type.startsWith("image/"))
-                        .map((f) => {
-                          return new Promise((resolve) => {
-                            const reader = new FileReader();
-                            reader.onload = (e) => resolve(e.target?.result || "");
-                            reader.readAsDataURL(f);
-                          });
-                        });
-                      Promise.all(newPhotos).then((urls) => {
-                        const current = vehicleForm.photos || "";
-                        const allPhotos = [...new Set([...current.split("\n").filter(Boolean), ...urls.filter(Boolean)])];
-                        setVehicleForm({ ...vehicleForm, photos: allPhotos.join("\n") });
-                      });
-                    }}
-                    style={{ flex: 1, marginRight: 8 }}
-                  />
-                </div>
-                <textarea
-                  className="field"
-                  rows={4}
-                  value={vehicleForm.photos}
-                  onChange={(e) => setVehicleForm({ ...vehicleForm, photos: e.target.value })}
-                  placeholder="/images/cars/raptor-2.jpg (one per line)"
-                />
-              </Field>
-              <Field label="Description">
-                <textarea
-                  className="field"
-                  rows={4}
-                  value={vehicleForm.desc}
-                  onChange={(e) => setVehicleForm({ ...vehicleForm, desc: e.target.value })}
-                />
-              </Field>
-            </>
-          ) : null}
-
-          {vehicleStep === 5 ? (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 12 }}>
-              <Field label="Availability">
-                <select
-                  className="field"
-                  value={vehicleForm.availability}
-                  onChange={(e) => setVehicleForm({ ...vehicleForm, availability: e.target.value as Availability })}
-                >
-                  <option value="available">Available</option>
-                  <option value="reserved">Reserved</option>
-                  <option value="sold">Sold</option>
-                  <option value="unavailable">Unavailable</option>
-                </select>
-              </Field>
-              <Field label="Publication">
-                <select
-                  className="field"
-                  value={vehicleForm.publication}
-                  onChange={(e) => setVehicleForm({ ...vehicleForm, publication: e.target.value as Publication })}
-                >
-                  <option value="draft">Draft</option>
-                  <option value="published">Published</option>
-                  <option value="archived">Archived</option>
-                </select>
-              </Field>
-              <Field label="Featured">
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    checked={vehicleForm.featured}
-                    onChange={(e) => setVehicleForm({ ...vehicleForm, featured: e.target.checked })}
-                  />
-                  Feature this vehicle
-                </label>
-              </Field>
-              {editingVehicle ? (
-                <div>
-                  <p className="flabel">Price history</p>
-                  <p className="muted" style={{ fontSize: 13, margin: 0 }}>
-                    {editingVehicle.priceHistory
-                      .slice(-3)
-                      .map((h) => fmtPrice(h.price) + " (" + new Date(h.date).toLocaleDateString() + ")")
-                      .join(" · ")}
-                  </p>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              disabled={vehicleStep === 1}
-              onClick={() => setVehicleStep((s) => Math.max(1, s - 1))}
-            >
-              Back
-            </button>
-            <div style={{ display: "flex", gap: 8 }}>
-              {vehicleStep < 5 ? (
-                <button
-                  type="button"
-                  className="btn btn-accent"
-                  onClick={() => setVehicleStep((s) => Math.min(5, s + 1))}
-                >
-                  Next
-                </button>
-              ) : (
-                <button type="button" className="btn btn-accent" onClick={submitVehicle}>
-                  {vehicleForm.publication === "published" ? "Save and publish" : "Save"}
-                </button>
-              )}
-            </div>
-          </div>
-        </Modal>
-      ) : null}
-
-      {/* Product modal */}
-      {productModal ? (
-        <Modal
-          title={productModal.mode === "edit" ? "Edit product" : "Add product"}
-          onClose={() => setProductModal(null)}
-          width={760}
-        >
-          {productError ? (
-            <p role="alert" style={{ color: "var(--accent)", fontSize: 14, fontWeight: 600 }}>
-              {productError}
-            </p>
-          ) : null}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 12 }}>
-            <Field label="Product name">
-              <input className="field" value={productForm.name} onChange={(e) => setProductForm({ ...productForm, name: e.target.value })} />
-            </Field>
-            <Field label="SKU">
-              <input className="field" value={productForm.sku} onChange={(e) => setProductForm({ ...productForm, sku: e.target.value })} />
-            </Field>
-            <Field label="Category">
-              <input className="field" value={productForm.category} onChange={(e) => setProductForm({ ...productForm, category: e.target.value })} />
-            </Field>
-            <Field label="Brand">
-              <input className="field" value={productForm.brand} onChange={(e) => setProductForm({ ...productForm, brand: e.target.value })} />
-            </Field>
-            <Field label="Price (USD)">
-              <input className="field num" type="number" value={productForm.price} onChange={(e) => setProductForm({ ...productForm, price: e.target.value })} />
-            </Field>
-            <Field label="Stock quantity">
-              <input className="field num" type="number" value={productForm.stock} onChange={(e) => setProductForm({ ...productForm, stock: e.target.value })} />
-            </Field>
-            <Field label="Low-stock threshold">
-              <input className="field num" type="number" value={productForm.lowStockThreshold} onChange={(e) => setProductForm({ ...productForm, lowStockThreshold: e.target.value })} />
-            </Field>
-            <Field label="Publication">
-              <select
-                className="field"
-                value={productForm.publication}
-                onChange={(e) => setProductForm({ ...productForm, publication: e.target.value as ProductPublication })}
-              >
-                <option value="draft">Draft</option>
-                <option value="published">Published</option>
-                <option value="archived">Archived</option>
-              </select>
-            </Field>
-            <Field label="Variants">
-              <input className="field" value={productForm.variants} onChange={(e) => setProductForm({ ...productForm, variants: e.target.value })} />
-            </Field>
-            <Field label="Vehicle compatibility">
-              <input className="field" value={productForm.compatibility} onChange={(e) => setProductForm({ ...productForm, compatibility: e.target.value })} />
-            </Field>
-            <Field label="Weight">
-              <input className="field" value={productForm.weight} onChange={(e) => setProductForm({ ...productForm, weight: e.target.value })} />
-            </Field>
-            <Field label="Dimensions">
-              <input className="field" value={productForm.dimensions} onChange={(e) => setProductForm({ ...productForm, dimensions: e.target.value })} />
-            </Field>
-          </div>
-          <Field label="Main picture">
-            <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => {
-                  const f = (e.target.files || [])[0];
-                  if (!f || !f.type.startsWith("image/")) return;
-                  const reader = new FileReader();
-                  reader.onload = (ev) => setProductForm((prev) => ({ ...prev, mainImage: String(ev.target?.result || "") }));
-                  reader.readAsDataURL(f);
-                }}
-                style={{ flex: 1, marginRight: 8 }}
-              />
-            </div>
-            <input className="field" value={productForm.mainImage} onChange={(e) => setProductForm({ ...productForm, mainImage: e.target.value })} placeholder="/images/cars/raptor-1.jpg (main/cover)" />
-          </Field>
-          <Field label="Sub-pictures">
-            <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={(e) => {
-                  const files = Array.from(e.target.files || []);
-                  const newImages = files
-                    .filter((f) => f.type.startsWith("image/"))
-                    .map((f) => new Promise<string>((resolve) => {
-                      const reader = new FileReader();
-                      reader.onload = (e) => resolve(String(e.target?.result || ""));
-                      reader.readAsDataURL(f);
-                    }));
-                  Promise.all(newImages).then((urls) => {
-                    const current = productForm.images || "";
-                    const allImages = [...new Set([...current.split("\n").filter(Boolean), ...urls.filter(Boolean)])];
-                    setProductForm({ ...productForm, images: allImages.join("\n") });
-                  });
-                }}
-                style={{ flex: 1, marginRight: 8 }}
-              />
-            </div>
-            <textarea className="field" rows={3} value={productForm.images} onChange={(e) => setProductForm({ ...productForm, images: e.target.value })} placeholder="/images/cars/raptor-2.jpg (one per line)" />
-          </Field>
-          <Field label="Description">
-            <textarea className="field" rows={3} value={productForm.description} onChange={(e) => setProductForm({ ...productForm, description: e.target.value })} />
-          </Field>
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
-            <button type="button" className="btn btn-ghost" onClick={() => setProductModal(null)}>Cancel</button>
-            <button type="button" className="btn btn-accent" onClick={submitProduct}>
-              {productForm.publication === "published" ? "Save and publish" : "Save"}
-            </button>
-          </div>
-        </Modal>
-      ) : null}
+      {productModal && <Modal title={productModal.mode==="edit"?"Edit product":"Add product"} onClose={()=>setProductModal(null)} width={760}>
+        <Editor submit={submitProduct} cancel={()=>setProductModal(null)} error={productError} save={productForm.publication==="published"?"Save and publish":productForm.publication==="draft"?"Save draft":"Save changes"}>
+          <fieldset className="desk-pairs">
+            <legend>Product details</legend>
+            <Field label="Product name"><input className="field" required pattern=".*\S.*" placeholder="Roof bars" value={productForm.name} onChange={e=>setProductForm(prev=>({...prev,name:e.target.value}))}/></Field>
+            <Field label="Stock code (SKU)"><input className="field" required pattern=".*\S.*" placeholder="RB-001" value={productForm.sku} onChange={e=>setProductForm(prev=>({...prev,sku:e.target.value}))}/></Field>
+            <Field label="Category"><input className="field" required pattern=".*\S.*" list="desk-categories" placeholder="Exterior" value={productForm.category} onChange={e=>setProductForm(prev=>({...prev,category:e.target.value}))}/></Field>
+            <Field label="Brand (optional)"><input className="field" list="desk-brands" value={productForm.brand} onChange={e=>setProductForm(prev=>({...prev,brand:e.target.value}))}/></Field>
+          </fieldset>
+          <datalist id="desk-categories">{[...new Set(products.map(p=>p.category))].map(c=><option key={c}>{c}</option>)}</datalist>
+          <datalist id="desk-brands">{[...new Set(products.map(p=>p.brand))].filter(Boolean).map(b=><option key={b}>{b}</option>)}</datalist>
+          <fieldset className="desk-pairs">
+            <legend>Price and inventory</legend>
+            <Field label="Price (USD)"><input className="field" type="number" min="0.01" step="0.01" inputMode="decimal" required placeholder="140" value={productForm.price} onChange={e=>setProductForm(prev=>({...prev,price:e.target.value}))}/></Field>
+            <Field label="Stock quantity"><input className="field" type="number" min="0" step="1" inputMode="numeric" required value={productForm.stock} onChange={e=>setProductForm(prev=>({...prev,stock:e.target.value}))}/></Field>
+            <Field label="Low stock alert at"><input className="field" type="number" min="0" step="1" inputMode="numeric" required value={productForm.lowStockThreshold} onChange={e=>setProductForm(prev=>({...prev,lowStockThreshold:e.target.value}))}/></Field>
+            <Field label="Publication"><select className="field" value={productForm.publication}
+              onChange={e=>setProductForm({... productForm,publication:e.target.value as Publication})}>
+              <option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option>
+            </select></Field>
+          </fieldset>
+          <details><summary>Fit, variants and shipping</summary><fieldset className="desk-pairs">
+            <Field label="Compatible vehicles"><input className="field" placeholder="Make, model and year" value={productForm.compatibility} onChange={e=>setProductForm(prev=>({...prev,compatibility:e.target.value}))}/></Field>
+            <Field label="Variants"><input className="field" placeholder="Colours or sizes" value={productForm.variants} onChange={e=>setProductForm(prev=>({...prev,variants:e.target.value}))}/></Field>
+            <Field label="Weight"><input className="field" placeholder="2 kg" value={productForm.weight} onChange={e=>setProductForm(prev=>({...prev,weight:e.target.value}))}/></Field>
+            <Field label="Dimensions"><input className="field" placeholder="Length × width × height" value={productForm.dimensions} onChange={e=>setProductForm(prev=>({...prev,dimensions:e.target.value}))}/></Field>
+          </fieldset></details>
+          <Photos limit={20} keepCover={productModal.mode==="edit" && !!products.find(p=>p.id===productModal.id)?.img}
+            photos={[productForm.mainImage,...productForm.images.split("\n")].filter(Boolean)}
+            change={items=>setProductForm(prev=>({...prev,mainImage:items[0]||"",images:items.slice(1).join("\n")}))}/>
+          <Field label="Description (optional)"><textarea className="field" rows={2} maxLength={4000} value={productForm.description} onChange={e=>setProductForm({...productForm,description:e.target.value})}/></Field>
+        </Editor>
+      </Modal>}
 
       {/* Stock modal */}
       {stockModal ? (
@@ -2448,71 +1991,27 @@ export default function AdminPage() {
         </Modal>
       ) : null}
 
-      {/* Auction modal */}
-      {auctionModal ? (
-        <Modal title="New auction" onClose={() => setAuctionModal(false)} width={720}>
-          {auctionError ? (
-            <p role="alert" style={{ color: "var(--accent)", fontSize: 14, fontWeight: 600 }}>
-              {auctionError}
-            </p>
-          ) : null}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 12 }}>
-            <Field label="Vehicle">
-              <input className="field" value={auctionForm.car} onChange={(e) => setAuctionForm({ ...auctionForm, car: e.target.value })} />
-            </Field>
-            <Field label="Main picture">
-            <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => {
-                  const f = (e.target.files || [])[0];
-                  if (!f || !f.type.startsWith("image/")) return;
-                  const reader = new FileReader();
-                  reader.onload = (ev) => setAuctionForm((prev) => ({ ...prev, image: String(ev.target?.result || "") }));
-                  reader.readAsDataURL(f);
-                }}
-                style={{ flex: 1, marginRight: 8 }}
-              />
-            </div>
-            <input className="field" value={auctionForm.image} onChange={(e) => setAuctionForm({ ...auctionForm, image: e.target.value })} placeholder="/images/cars/raptor-1.jpg (main/cover)" />
-          </Field>
-            <Field label="Starting price (USD)">
-              <input className="field num" type="number" value={auctionForm.startingPrice} onChange={(e) => setAuctionForm({ ...auctionForm, startingPrice: e.target.value })} />
-            </Field>
-            <Field label="Reserve price (optional)">
-              <input className="field num" type="number" value={auctionForm.reservePrice} onChange={(e) => setAuctionForm({ ...auctionForm, reservePrice: e.target.value })} />
-            </Field>
-            <Field label="Bid increment (USD)">
-              <input className="field num" type="number" value={auctionForm.increment} onChange={(e) => setAuctionForm({ ...auctionForm, increment: e.target.value })} />
-            </Field>
-            <Field label="Opening time">
-              <input className="field" type="datetime-local" value={auctionForm.opensAt} onChange={(e) => setAuctionForm({ ...auctionForm, opensAt: e.target.value })} />
-            </Field>
-            <Field label="Closing time">
-              <input className="field" type="datetime-local" value={auctionForm.closesAt} onChange={(e) => setAuctionForm({ ...auctionForm, closesAt: e.target.value })} />
-            </Field>
-            <Field label="Initial status">
-              <select
-                className="field"
-                value={auctionForm.lifecycle}
-                onChange={(e) => setAuctionForm({ ...auctionForm, lifecycle: e.target.value as AuctionLifecycle })}
-              >
-                <option value="draft">Draft</option>
-                <option value="scheduled">Scheduled</option>
-                <option value="live">Live</option>
-              </select>
-            </Field>
-          </div>
-          <Field label="Description">
-            <textarea className="field" rows={3} value={auctionForm.description} onChange={(e) => setAuctionForm({ ...auctionForm, description: e.target.value })} />
-          </Field>
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
-            <button type="button" className="btn btn-ghost" onClick={() => setAuctionModal(false)}>Cancel</button>
-            <button type="button" className="btn btn-accent" onClick={submitAuction}>Create auction</button>
-          </div>
-        </Modal>
-      ) : null}
+      {auctionModal && <Modal title="New auction" onClose={()=>setAuctionModal(false)}>
+        <Editor submit={submitAuction} cancel={()=>setAuctionModal(false)} save="Create auction" error={auctionError}>
+          <Field label="Vehicle"><input className="field" required list="desk-vehicles" placeholder="Choose a vehicle or enter its name"
+            value={auctionForm.car} onChange={e=>setAuctionForm({...auctionForm,car:e.target.value})}/></Field>
+          <datalist id="desk-vehicles">{vehicles.map(v=><option key={v.id}>{v.name}</option>)}</datalist>
+          <fieldset><legend>Bidding in USD</legend>
+            <Field label="Starting price"><input className="field" type="number" min="0.01" step="0.01" inputMode="decimal" required value={auctionForm.startingPrice} onChange={e=>setAuctionForm(prev=>({...prev,startingPrice:e.target.value}))}/></Field>
+            <Field label="Reserve (optional)"><input className="field" type="number" step="0.01" min="0" value={auctionForm.reservePrice} onChange={e=>setAuctionForm(prev=>({...prev,reservePrice:e.target.value}))}/></Field>
+            <Field label="Bid increment"><input className="field" type="number" step="0.01" min="0" required value={auctionForm.increment} onChange={e=>setAuctionForm(prev=>({...prev,increment:e.target.value}))}/></Field>
+          </fieldset>
+          <fieldset className="desk-pairs"><legend>Schedule</legend>
+            <Field label="Opening time"><input className="field" type="datetime-local" value={auctionForm.opensAt} onChange={e=>setAuctionForm(prev=>({...prev,opensAt:e.target.value}))}/></Field>
+            <Field label="Closing time"><input className="field" type="datetime-local" value={auctionForm.closesAt} onChange={e=>setAuctionForm(prev=>({...prev,closesAt:e.target.value}))}/></Field>
+          </fieldset>
+          <Field label="Initial status"><select className="field" value={auctionForm.lifecycle} onChange={e=>setAuctionForm({...auctionForm,lifecycle:e.target.value as AuctionLifecycle})}>
+            <option value="draft">Draft</option><option value="scheduled">Scheduled</option><option value="live">Live</option>
+          </select></Field>
+          <Photos limit={1} photos={auctionForm.image?[auctionForm.image]:[]} change={items=>setAuctionForm(prev=>({...prev,image:items[0]||""}))}/>
+          <Field label="Description (optional)"><textarea className="field" rows={2} maxLength={4000} value={auctionForm.description} onChange={e=>setAuctionForm({...auctionForm,description:e.target.value})}/></Field>
+        </Editor>
+      </Modal>}
 
       {/* Feedback reply modal */}
       {feedbackReply ? (

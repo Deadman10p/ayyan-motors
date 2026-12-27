@@ -219,7 +219,7 @@ function auctionInput(raw) {
   if (num(input.increment ?? 0, "Bid increment") < 0) fail(400, "Bid increment cannot be negative.");
   return {
     car: text(input.car, "Vehicle name", 160),
-    image: optionalText(input.image, 1000) || "",
+    image: input.image ? text(input.image, "Auction image", 10_000_000) : "",
     startingPrice: num(input.startingPrice, "Starting price"),
     reservePrice: input.reservePrice ? num(input.reservePrice, "Reserve price") : undefined,
     increment: Math.max(0, num(input.increment ?? 0, "Bid increment")),
@@ -418,6 +418,7 @@ export const adminActions = {
       price: input.price,
       category: input.category,
       img: input.images[0] || DEFAULT_PRODUCT_IMG,
+      extraImages: input.images.slice(1),
       pos: "50% 55%",
       note: input.description,
       sku: input.sku,
@@ -445,6 +446,7 @@ export const adminActions = {
       price: input.price,
       category: input.category,
       img: input.images[0] || existing.img,
+      extraImages: input.images.slice(1),
       note: input.description,
       sku: input.sku,
       brand: input.brand,

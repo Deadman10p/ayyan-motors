@@ -5,6 +5,7 @@ import { useCatalogueStatus } from "../adminStore";
 import { useApp } from "../context/AppContext";
 import { usePreference } from "../preferences";
 import Studio from "./Studio";
+import PriceDial from "./PriceDial";
 import "./catalogue.css";
 
 export type Entry = {
@@ -37,50 +38,6 @@ type Filters = {
 const empty: Filters = {selected:{}};
 const distinct = (values: string[]) => [...new Set(values.filter(Boolean))].sort();
 
-function PriceRange({prices, filters, change}: {
-  prices: number[]; filters: Filters; change: (f: Partial<Filters>) => void;
-}) {
-  const {currency} = useApp();
-  const display = (price: number) => Math.round(price * currency.rate);
-  const values = prices.map(display);
-  const start = Math.min(...values);
-  const end = Math.max(...values);
-  if (!values.length || start === end) return null;
-  const lower = filters.min == null ? start : display(filters.min);
-  const upper = filters.max == null ? end : display(filters.max);
-  const bins = Array<number>(Math.min(26,Math.max(10,values.length*2))).fill(0);
-  const percent = (v:number) => Math.max(0, Math.min(1,(v-start)/(end-start)));
-  for (const price of values) bins[Math.round(percent(price)*(bins.length-1))]++;
-  const peak = Math.max(...bins);
-  return <section className="shop-range">
-    <h3>Price · {currency.code}</h3>
-    <div className="shop-graph">
-      {bins.map((n,i) => {
-        const position = i/(bins.length-1);
-        return <i key={i} style={{height: (n ? 15+Math.min(85,peak*36)*n/peak : 7)+"%"}}
-          className={n && position >= percent(lower) && position <= percent(upper) ? "filled" : ""}/>;
-      })}
-      <span style={{left:percent(lower)*100+"%",right:(1-percent(upper))*100+"%"}}/>
-      <input type="range" aria-label="Minimum price slider" min={start} max={end} value={lower}
-        style={{zIndex:lower >= end ? 2 : 1}}
-        onChange={e=>change({min:Math.min(+e.target.value, Math.max(upper,start))/currency.rate})}/>
-      <input type="range" aria-label="Maximum price slider" min={start} max={end} value={upper}
-        onChange={e=>change({max:Math.max(+e.target.value, Math.min(lower,end))/currency.rate})}/>
-    </div>
-    <div className="shop-bounds">
-      {(["min","max"] as const).map(key=><label key={key}>{currency.symbol}
-        <input aria-label={key==="min"?"Minimum price":"Maximum price"} inputMode="numeric"
-          placeholder={(key==="min"?start:end).toLocaleString("en-US")}
-          value={filters[key]==null ? "" : display(filters[key]).toLocaleString("en-US")}
-          onChange={e=>{
-            const n = e.target.value.replace(/\D/g,"").slice(0,12);
-            change({[key]:n ? Number(n)/currency.rate : undefined});
-          }}/>
-      </label>)}
-    </div>
-    {lower>upper && <small>Check the price range.</small>}
-  </section>;
-}
 
 function Card({item}: {item: Entry}) {
   const {fmtPrice} = useApp();
@@ -175,7 +132,7 @@ export default function Catalogue({title, items, groups, tools, children, note, 
               <button key={v} aria-pressed={selected.includes(v)} onClick={()=>toggle(key,v)}>{v}</button>)}
           </div>
         </section>}
-        {!index && <PriceRange prices={prices} filters={filters} change={change}/>}
+        {!index && <PriceDial prices={prices} filters={filters} change={change}/>}
       </div>;
     })}
     {vehicle && <div className="shop-selects">

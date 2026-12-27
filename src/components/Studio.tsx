@@ -22,7 +22,7 @@ function tile(image: HTMLImageElement, index: number) {
     if (data[p+3]!==255) return;
     const light = Math.min(data[p],data[p+1],data[p+2]);
     // Retain the contact shadow as translucent black on either theme.
-    const ground = i > w*h*.74 || index>=6;
+    const ground = i > w*h*(index===3 || index===4 ? .87 : .74) || index>=6;
     if (ground) {
       if (light<(index>=6 ? 126 : 48)) return;
       data[p] = data[p+1] = data[p+2] = 0;
@@ -39,7 +39,7 @@ function tile(image: HTMLImageElement, index: number) {
   if (index===6 || index===8) {
     for (let i=0;i<w*h;i++) if (data[i*4]>250) visit(i);
   }
-  if (index<5) {
+  if (index<3) {
     for (let i=Math.floor(w*h*.77);i<w*h;i++) if (data[i*4]>246) visit(i);
   }
   for (let j=0;j<end;j++) {
