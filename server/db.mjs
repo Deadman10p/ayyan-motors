@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createDatabaseSeed } from "./seed.mjs";
+import { createAppSeed, createDatabaseSeed } from "./seed.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_FILE = path.join(HERE, "data", "db.json");
@@ -199,6 +199,14 @@ export function createDatabase(file) {
       throw new Error("Supabase client not initialized. Check VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.");
     }
     return createSupabaseDatabase();
+  }
+
+  // Preview deployments without a database have a read-only filesystem.
+  // Use public fixtures only. Never seed accounts or pretend writes persisted.
+  if (process.env.VERCEL_ENV === "preview") {
+    const data = { ...createAppSeed(), users: [], sessions: [] };
+    const deny = () => { throw new Error("Unconfigured preview is read-only."); };
+    return { read: (select = value => value) => select(structuredClone(data)), update: deny, replace: deny };
   }
 
   // Default: file database
