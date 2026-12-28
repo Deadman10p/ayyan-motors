@@ -182,3 +182,23 @@ dialog.desk-modal:has(.desk-editor){padding-bottom:0}
   .desk-fields details{padding:9px 0}
   .desk-editor>footer{margin-top:14px;padding-block:12px}
 }
+
+.auction-desk {overflow-wrap:anywhere;margin-bottom:32px}
+.auction-desk :is(header,article,.desk-sale,.desk-switch,.desk-sale span) {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.auction-desk .desk-sale {background:linear-gradient(112deg,#0d162e,#080e1f 66%,#311222);color:#fff;padding:clamp(20px,3vw,40px);border-radius:18px;justify-content:space-between}
+.auction-desk .desk-sale>div:first-child {flex:1 1 300px}
+.auction-desk .desk-sale span,.auction-desk small {font-size:11px;text-transform:uppercase;letter-spacing:.11em;font-weight:600}
+.auction-desk .desk-sale span {color:#ffa4b2}
+.auction-desk .desk-sale h2 {font:500 34px/1.15 var(--serif);color:white;margin:15px 0 8px}
+.auction-desk .desk-sale p {color:#c9d1de;max-width:560px;font-size:14px;margin:0}
+.auction-desk .desk-switch .btn-ghost {border:1px solid #ffffff61;color:#fff;background:#ffffff0d}
+.auction-desk button:disabled {opacity:.45;cursor:default}
+.auction-desk header {margin:28px 0 16px;gap:9px}
+.auction-desk header h2 {font-size:24px;margin:0 auto 0 0}
+.auction-desk article {padding:18px 0;border-top:1px solid var(--line);font-size:14px}
+.auction-desk article img {width:96px;height:74px;object-fit:cover;border-radius:10px}
+.auction-desk article>div:first-of-type {flex:1 1 210px;min-width:0}
+.auction-desk article h3 {font-size:21px;margin:2px 0}
+.auction-desk small,.auction-desk [role=alert] {color:var(--accent)}
+.auction-desk article p {margin:0;color:var(--ink2);font-size:13px}
+@media(max-width:600px){.auction-desk article img{width:72px;height:60px}.auction-desk article>div:first-of-type{flex-basis:150px}.auction-desk header h2{width:100%}.auction-desk .desk-switch{gap:8px}}

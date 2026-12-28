@@ -318,7 +318,7 @@ export default function DashboardPage() {
     <div>
       <h2>Applications</h2>
       <p className="account-section-lead">
-        Seller and auction applications linked to your account. Open an item to see the status, payment state and notes from our team.
+        Seller and auction applications linked to your account. Open an item to see the status and notes from our team.
       </p>
       {applications.length === 0 ? (
         <div className="dashboard-empty">
@@ -336,9 +336,6 @@ export default function DashboardPage() {
                 <h3>{a.kind === "seller" ? "Seller application" : "Auction application"}</h3>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                   <StatusPill label={nice(a.status)} tone={appTone(a.status)} />
-                  {a.kind === "auction" ? (
-                    <StatusPill label={"Payment: " + (a.paymentStatus || "pending")} tone={a.paymentStatus === "confirmed" ? "good" : "wait"} />
-                  ) : null}
                 </div>
               </div>
               <p className="small" style={{ margin: "0 0 8px" }}>{a.detail}</p>

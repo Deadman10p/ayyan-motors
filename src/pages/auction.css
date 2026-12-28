@@ -1,0 +1,85 @@
+.sale {min-height:calc(100svh - var(--bar));font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.sale button {cursor:pointer}
+.sale button:disabled {opacity:.5;cursor:default}
+.sale p,.sale-meta,.sale-history time,.sale-history span {color:var(--ink2);font-size:14px;line-height:1.65}
+.sale-entry {display:grid;grid-template-columns:55% 1fr;min-height:calc(100svh - var(--bar))}
+.sale-portrait {position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;min-height:590px;overflow:hidden;color:#faf8f1;background:#060b19;padding:clamp(32px,5vw,95px)}
+.sale-portrait:before {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#060b19 0%,#060b19 30%,#080f2144 55%,transparent 70%,#060b19 100%),url("/cars-hero/mercedes-night.jpg") 24% 94% / auto 69% no-repeat;animation:sale-focus 1s ease-out}
+@keyframes sale-focus {from{opacity:.35;transform:scale(1.035)}}
+.sale-kicker,.sale-caption,.sale-link,.sale-time span,.sale-fx,.sale-lead,.sale-floor header,.sale-win,.sale-history > div {display:flex;align-items:center;gap:10px}
+.sale-kicker {font:600 11px/1.5 var(--sans);letter-spacing:.16em;text-transform:uppercase}
+.sale-kicker>span {width:8px;height:8px;background:#f43450;border-radius:50%;box-shadow:0 0 0 5px #ef294724}
+.sale-portrait h1 {font:400 clamp(56px,6.8vw,116px)/.98 var(--serif);letter-spacing:-.052em;margin:clamp(28px,5vh,60px) 0 0}
+.sale-portrait i {font-weight:400;color:#f1e9db}
+.sale-caption {margin-top:auto;font-size:13px;color:#f4f2ea}
+.sale-caption span {width:36px;height:1px;background:#ffffff75}
+.sale-gate {width:min(100%,560px);margin:auto;padding:42px clamp(24px,5vw,76px)}
+.sale-gate .sale-kicker,.sale-check a,.sale [role=alert] {color:var(--accent)}
+.sale-gate h2 {font:500 clamp(34px,3.2vw,52px)/1.09 var(--serif);letter-spacing:-.035em;margin:20px 0 14px}
+.sale-gate ol {counter-reset:step;padding:0;list-style:none;margin:26px 0 32px}
+.sale-gate li {counter-increment:step;display:flex;align-items:baseline;gap:16px;border-top:1px solid var(--line);padding:14px 0;font-size:14px}
+.sale-gate li:before {content:counter(step,decimal-leading-zero);font:italic 18px var(--serif);color:var(--accent)}
+.sale-gate form {display:grid;gap:16px;margin-top:24px}
+.sale-gate label {font-size:13px;font-weight:600}
+.sale-gate input.field {display:block;margin-top:6px;background:var(--surface);font-size:16px;font-weight:400}
+.sale-check {display:flex;align-items:flex-start;gap:10px;line-height:1.5}
+.sale-check span {font-weight:400;color:var(--ink2)}
+.sale-check input {accent-color:var(--button);width:17px;height:17px;flex:none;margin:2px 0}
+.sale-link {justify-content:center;border:0;background:none;padding:12px 0;font-size:14px;font-weight:600}
+.sale-gate .sale-link,.sale-review .sale-link {margin:6px auto 0}
+.sale .btn {min-height:48px}
+.sale-gate .btn,.sale-offer .btn {width:100%}
+.sale-floor,.sale-warning,.sale-win {max-width:1470px;margin:auto;padding:clamp(22px,3vw,45px) clamp(20px,5vw,84px)}
+.sale-win,.sale-warning {background:var(--surface);border-bottom:1px solid var(--line);gap:20px;flex-wrap:wrap}
+.sale-win h2 {font-size:24px;margin:6px 0 0}
+.sale-win a,.sale-floor header button,.sale-history time {margin-left:auto}
+.sale-floor header {gap:22px;margin-bottom:18px;font-size:14px}
+.sale-floor nav {display:flex;overflow:auto;gap:8px;padding:3px 0 16px}
+.sale-floor nav button {border:1px solid var(--line);border-radius:50px;background:transparent;white-space:nowrap;padding:10px 16px;font-size:14px}
+.sale-floor nav [aria-pressed=true] {background:var(--ink);color:var(--paper)}
+.sale-grid {display:grid;grid-template-columns:minmax(0,1.8fr) minmax(345px,1fr);gap:22px clamp(20px,3vw,50px);align-items:start}
+.sale-photo {position:relative;isolation:isolate;background:#070c17;overflow:hidden;border-radius:20px}
+.sale-photo img.sale-backdrop {position:absolute;inset:0;z-index:-1;object-fit:cover;filter:blur(22px) brightness(.38);transform:scale(1.14);height:100%;max-height:none}
+.sale-photo img {width:100%;height:clamp(320px,32vw,530px);object-fit:contain}
+.sale-console {grid-area:1/2/4/3;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.sale-time {display:flex;align-items:center;justify-content:space-between;padding:19px 7%;background:#101829;color:#faf9f5;font-size:14px}
+.sale-time strong {font-size:23px;letter-spacing:.02em}
+.sale-time.final {background:#920e26}
+.sale-offer {padding:28px 7% 0}
+.sale-offer .sale-kicker {color:var(--ink2)}
+.sale-price {font-size:clamp(35px,3.7vw,54px);font-weight:600;line-height:1.2;letter-spacing:-.045em;margin:8px 0}
+.sale-step {display:flex;align-items:center;justify-content:space-between;padding:4px;border:1px solid var(--line);border-radius:40px;margin:26px 0 6px;font-size:20px}
+.sale-step button {display:grid;place-items:center;width:44px;height:44px;border-radius:100%;border:0;background:var(--paper2)}
+.sale-step+.sale-meta {text-align:center;font-size:13px;margin-bottom:20px}
+.sale-offer p {margin:16px 0;color:var(--ink)}
+.sale-fx {margin:20px 0;font-size:13px;color:var(--ink2)}
+.sale-fx select {padding:8px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink)}
+.sale-console .sale-rule {font-size:13px;margin:0;padding:18px 7%;border-top:1px solid var(--line)}
+.sale-info h1 {font:500 clamp(30px,3.4vw,50px)/1.14 var(--serif);letter-spacing:-.035em;margin:0 0 10px}
+.sale-info p {margin:10px 0 0;white-space:pre-line}
+.sale-history h2 {font-size:23px;margin-bottom:12px}
+.sale-history>div {border-top:1px solid var(--line);padding:12px 0;font-size:14px}
+.sale-history strong {text-align:right;min-width:92px}
+@media(min-width:851px) and (min-aspect-ratio:2/1) {
+  .sale-portrait:before {background-size:cover,100% auto;background-position:center,bottom}
+}
+@media(max-width:850px) {
+  .sale-entry,.sale-grid {display:flex;flex-direction:column}
+  .sale-portrait {min-height:clamp(255px,57vw,370px);padding:28px 6vw}
+  .sale-portrait:before {background:linear-gradient(100deg,#060b19f5,transparent 82%),url("/cars-hero/mercedes-night.jpg") 50% 57% / cover}
+  .sale-portrait h1 {font-size:clamp(44px,10vw,68px);margin:20px 0}
+  .sale-gate {padding:30px 6vw 52px}
+  .sale-caption {font-size:12px}
+  .sale-grid>* {width:100%}
+  .sale-photo img {height:clamp(215px,32svh,345px)}
+  .sale-floor header {gap:12px;font-size:12px;margin:0 0 12px;flex-wrap:wrap}
+  .sale-floor header .sale-link {font-size:12px}
+  .sale-grid {gap:16px}
+  .sale-time {padding:14px 6%}
+  .sale-offer {padding:18px 6% 0}
+  .sale-step {margin:15px 0 4px}
+  .sale-info p {max-height:8em;overflow:auto}
+  .sale-fx select {font-size:16px}
+  .sale-win {gap:12px}
+  .sale-win a {margin:0}
+}
