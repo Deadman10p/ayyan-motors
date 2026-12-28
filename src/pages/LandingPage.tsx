@@ -14,7 +14,7 @@ const slides = [
   {image:"midnight", title:["Cars worth","the drive."], copy:"Vehicle imports and exports from Kampala, Uganda.", label:"Browse vehicles", url:"/vehicles"},
   {image:"gwagon", title:["Inside the","showroom."], copy:"Take a closer look at our trucks, SUVs and vans.", label:"Explore the showroom", url:"/showroom"},
   {image:"mercedes", title:["Your car,","our marketplace."], copy:"Apply to sell your car through Ayyan Motors.", label:"List your vehicle", url:"/marketplace"},
-  {image:"bmw", title:["Ready to bid?"], copy:"Explore auction lots and apply for bidder access.", label:"View auctions", url:"/auctions"}
+  {image:"bmw", title:["Ready to bid?"], copy:"Apply for bidder access and preview upcoming sales.", label:"View auctions", url:"/auctions"}
 ];
 const steps = [
   {icon:Search, label:"Browse vehicles"},{icon:CarIcon,label:"Check the details"},
@@ -23,7 +23,7 @@ const steps = [
 const services = [
   ["Showroom","/showroom","Browse the collection by make and model."],
   ["Marketplace","/marketplace","Apply to list your own vehicle."],
-  ["Auctions","/auctions","See available lots and register to bid."],
+  ["Auctions","/auctions","Register to bid or enter the auction room."],
   ["Accessories","/accessories","Find parts and extras for your car."]
 ];
 const questions = [

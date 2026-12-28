@@ -1,3 +1,4 @@
+import { AuctionDesk } from "./AuctionDesk";
 import { Modal, Field, Editor, Photos } from "./AdminFields";
 import "./admin.css";
 import { usePreference } from "../preferences";
@@ -35,9 +36,7 @@ import {
   productStockStatus,
   resetAdminState,
   respondFeedback,
-  setApplicationPayment,
   setApplicationStatus,
-  setAuctionLifecycle,
   setFeedbackStatus,
   setNotificationStatus,
   setProductPublication,
@@ -45,10 +44,12 @@ import {
   setVehicleFeatured,
   setVehiclePublication,
   updateProduct,
+  updateAuction,
   updateVehicle,
   useAdminState,
   type Application,
   type AuctionInput,
+  type AuctionRecord,
   type AuctionLifecycle,
   type Availability,
   type Feedback,
@@ -330,8 +331,8 @@ function formToAuctionInput(f: AuctionFormState): AuctionInput {
     startingPrice: Number(f.startingPrice) || 0,
     reservePrice: f.reservePrice ? Number(f.reservePrice) : undefined,
     increment: Number(f.increment) || 0,
-    opensAt: f.opensAt || undefined,
-    closesAt: f.closesAt || undefined,
+    opensAt: f.opensAt ? new Date(f.opensAt).toISOString() : undefined,
+    closesAt: f.closesAt ? new Date(f.closesAt).toISOString() : undefined,
     lifecycle: f.lifecycle,
     description: f.description.trim() || undefined,
   };
@@ -547,6 +548,24 @@ export default function AdminPage() {
     if (ok) setStockModal(null);
   };
 
+  const [editingLot,setEditingLot] = useState("");
+  function openAuction(lot?:AuctionRecord) {
+    const local = (time?:string) => {
+      if (!time) return "";
+      const d = new Date(time);
+      if (!Number.isFinite(+d)) return "";
+      return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+    };
+    setEditingLot(lot?.id || "");
+    setAuctionError("");
+    setAuctionForm(lot ? {
+      car:lot.car,image:lot.image,description:lot.description || "",lifecycle:lot.lifecycle,
+      startingPrice:String(lot.startingPrice),increment:String(lot.increment),
+      reservePrice:lot.reservePrice ? String(lot.reservePrice) : "",
+      opensAt:local(lot.opensAt),closesAt:local(lot.closesAt),
+    } : emptyAuctionForm);
+    setAuctionModal(true);
+  }
   const submitAuction = async () => {
     setAuctionError("");
     const f = auctionForm;
@@ -562,7 +581,9 @@ export default function AdminPage() {
       setAuctionError("Choose a closing time after the opening time.");
       return;
     }
-    const ok = await run(addAuction(formToAuctionInput(f)), "Auction created.");
+    if (!f.image) return setAuctionError("Choose an inventory vehicle or add its photo.");
+    const input = formToAuctionInput(f);
+    const ok = await run(editingLot ? updateAuction(editingLot,input) : addAuction(input), "Auction saved.");
     if (!ok) return;
     setAuctionModal(false);
     setAuctionForm(emptyAuctionForm);
@@ -640,7 +661,7 @@ export default function AdminPage() {
     if (pendingSeller.length)
       attention.push({ text: "Seller applications awaiting review", count: pendingSeller.length, go: "marketplace" });
     if (pendingBidder.length)
-      attention.push({ text: "Auction applications awaiting review", count: pendingBidder.length, go: "marketplace" });
+      attention.push({ text: "Auction applications awaiting review", count: pendingBidder.length, go: "auctions" });
     if (lowStockProducts.length)
       attention.push({ text: "Products low or out of stock", count: lowStockProducts.length, go: "accessories" });
     if (openFeedback.length)
@@ -656,7 +677,7 @@ export default function AdminPage() {
         <div>
           <button type="button" className="btn btn-accent" onClick={()=>openVehicleModal({mode:"add"})}><Plus size={16}/>Add vehicle</button>
           <button type="button" className="btn btn-ghost" onClick={()=>openProductModal({mode:"add"})}>Add product</button>
-          <button type="button" className="btn btn-ghost" onClick={()=>setAuctionModal(true)}>New auction</button>
+          <button type="button" className="btn btn-ghost" onClick={()=>openAuction()}>New auction</button>
         </div>
       </section>
       <div className="desk-metrics">
@@ -794,7 +815,6 @@ export default function AdminPage() {
             <Th>Applicant</Th>
             <Th>Contact</Th>
             <Th>Detail</Th>
-            {kind === "auction" ? <Th>Payment</Th> : null}
             <Th>Status</Th>
             <Th>Submitted</Th>
             <Th>Actions</Th>
@@ -803,7 +823,7 @@ export default function AdminPage() {
         <tbody>
           {items.length === 0 ? (
             <Empty
-              colSpan={kind === "auction" ? 7 : 6}
+              colSpan={6}
               text={
                 kind === "seller"
                   ? "No seller applications yet. They appear when someone submits the form on the Marketplace page."
@@ -829,14 +849,6 @@ export default function AdminPage() {
                   {a.phone}
                 </td>
                 <td className="muted" style={{ fontSize: 13 }}>{a.detail}</td>
-                {kind === "auction" ? (
-                  <td>
-                    <Badge
-                      label={a.paymentStatus === "confirmed" ? "Confirmed" : "Pending"}
-                      tone={a.paymentStatus === "confirmed" ? "green" : "amber"}
-                    />
-                  </td>
-                ) : null}
                 <td>
                   <Badge
                     label={a.status}
@@ -922,19 +934,6 @@ export default function AdminPage() {
                         Reactivate
                       </button>
                     ) : null}
-                    {kind === "auction" && a.status === "approved" ? (
-                      <button
-                        type="button"
-                        className="btn btn-ghost"
-                        style={{ padding: "5px 10px", fontSize: 12, minHeight: 32 }}
-                        onClick={() => {
-                          const nextPayment = a.paymentStatus === "confirmed" ? "pending" : "confirmed";
-                          void run(setApplicationPayment(a.id, nextPayment), nextPayment === "confirmed" ? "Payment confirmed." : "Payment set to pending.");
-                        }}
-                      >
-                        {a.paymentStatus === "confirmed" ? "Set unpaid" : "Confirm payment"}
-                      </button>
-                    ) : null}
                   </div>
                 </td>
               </tr>
@@ -955,17 +954,6 @@ export default function AdminPage() {
         {renderApplicationTable(
           applications.filter((a) => a.kind === "seller"),
           "seller"
-        )}
-      </div>
-
-      <div>
-        <h2 style={{ fontSize: 24, margin: "0 0 4px" }}>Auction applications</h2>
-        <p className="muted" style={{ fontSize: 14, margin: "0 0 12px" }}>
-          Approval allows bidding. Payment confirmation is a separate step.
-        </p>
-        {renderApplicationTable(
-          applications.filter((a) => a.kind === "auction"),
-          "auction"
         )}
       </div>
 
@@ -1040,86 +1028,9 @@ export default function AdminPage() {
   /* ---------------- Auctions ---------------- */
   const renderAuctions = () => (
     <div>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-          flexWrap: "wrap",
-          marginBottom: 16,
-        }}
-      >
-        <div>
-          <h2 style={{ fontSize: 24, margin: "0 0 4px" }}>Auction operations</h2>
-          <p className="muted" style={{ fontSize: 14, margin: 0 }}>
-            Create auctions, schedule them and move them through their lifecycle.
-          </p>
-        </div>
-        <button type="button" className="btn btn-accent" onClick={() => setAuctionModal(true)}>
-          <Plus size={17} aria-hidden /> New auction
-        </button>
-      </div>
-
-      <div className="panel" style={{ padding: 8, overflowX: "auto" }}>
-        <table>
-          <thead>
-            <tr>
-              <Th>Vehicle</Th>
-              <Th>Lifecycle</Th>
-              <Th>Starting price</Th>
-              <Th>Reserve</Th>
-              <Th>Increment</Th>
-              <Th>Opens</Th>
-              <Th>Closes</Th>
-              <Th>Bids</Th>
-              <Th>Current bid</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {auctionList.length === 0 ? (
-              <Empty colSpan={9} text="No auctions yet. Use New auction to create one." />
-            ) : (
-              auctionList.map((a) => (
-                <tr key={a.id}>
-                  <td style={{ fontWeight: 600 }}>{a.car}</td>
-                  <td>
-                    <select
-                      aria-label={"Lifecycle for " + a.car}
-                      className="field"
-                      style={{ minHeight: 34, padding: "4px 8px", fontSize: 13 }}
-                      value={a.lifecycle}
-                      onChange={(e) => {
-                        void run(setAuctionLifecycle(a.id, e.target.value as AuctionLifecycle), "Auction status updated.");
-                      }}
-                    >
-                      <option value="draft">Draft</option>
-                      <option value="scheduled">Scheduled</option>
-                      <option value="live">Live</option>
-                      <option value="ended">Ended</option>
-                      <option value="settlement">Settlement</option>
-                      <option value="completed">Completed</option>
-                      <option value="cancelled">Cancelled</option>
-                      <option value="suspended">Suspended</option>
-                    </select>
-                  </td>
-                  <td className="num">{fmtPrice(a.startingPrice)}</td>
-                  <td className="num">{a.reservePrice ? fmtPrice(a.reservePrice) : "—"}</td>
-                  <td className="num">{fmtPrice(a.increment)}</td>
-                  <td className="muted">{a.opensAt ? new Date(a.opensAt).toLocaleDateString() : "—"}</td>
-                  <td className="muted">{a.closesAt ? new Date(a.closesAt).toLocaleDateString() : "—"}</td>
-                  <td className="num">{a.bids}</td>
-                  <td className="num">{fmtPrice(a.currentBid)}</td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-      <p className="muted" style={{ fontSize: 13, marginTop: 12 }}>
-        Auctions are stored on the server. Online bid placement, bid history and payment capture are
-        not connected in this build; bids and payments are handled by the team through approved applications.
-      </p>
+      <AuctionDesk open={openAuction}/>
+      <h2 style={{fontSize:24,marginBottom:12}}>Bidder applications</h2>
+      {renderApplicationTable(applications.filter(a=>a.kind==="auction"),"auction")}
     </div>
   );
 
@@ -1991,22 +1902,25 @@ export default function AdminPage() {
         </Modal>
       ) : null}
 
-      {auctionModal && <Modal title="New auction" onClose={()=>setAuctionModal(false)}>
-        <Editor submit={submitAuction} cancel={()=>setAuctionModal(false)} save="Create auction" error={auctionError}>
+      {auctionModal && <Modal title={editingLot?"Edit lot":"New auction"} onClose={()=>setAuctionModal(false)}>
+        <Editor submit={submitAuction} cancel={()=>setAuctionModal(false)} save={editingLot?"Save lot":"Create auction"} error={auctionError}>
           <Field label="Vehicle"><input className="field" required list="desk-vehicles" placeholder="Choose a vehicle or enter its name"
-            value={auctionForm.car} onChange={e=>setAuctionForm({...auctionForm,car:e.target.value})}/></Field>
+            value={auctionForm.car} onChange={e=>{
+              const vehicle=vehicles.find(v=>v.name===e.target.value);
+              setAuctionForm({...auctionForm,car:e.target.value,image:vehicle?.image || auctionForm.image});
+            }}/></Field>
           <datalist id="desk-vehicles">{vehicles.map(v=><option key={v.id}>{v.name}</option>)}</datalist>
           <fieldset><legend>Bidding in USD</legend>
             <Field label="Starting price"><input className="field" type="number" min="0.01" step="0.01" inputMode="decimal" required value={auctionForm.startingPrice} onChange={e=>setAuctionForm(prev=>({...prev,startingPrice:e.target.value}))}/></Field>
             <Field label="Reserve (optional)"><input className="field" type="number" step="0.01" min="0" value={auctionForm.reservePrice} onChange={e=>setAuctionForm(prev=>({...prev,reservePrice:e.target.value}))}/></Field>
-            <Field label="Bid increment"><input className="field" type="number" step="0.01" min="0" required value={auctionForm.increment} onChange={e=>setAuctionForm(prev=>({...prev,increment:e.target.value}))}/></Field>
+            <Field label="Bid increment"><input className="field" type="number" step="0.01" min="0.01" required value={auctionForm.increment} onChange={e=>setAuctionForm(prev=>({...prev,increment:e.target.value}))}/></Field>
           </fieldset>
-          <fieldset className="desk-pairs"><legend>Schedule</legend>
+          <fieldset className="desk-pairs"><legend>Schedule · {Intl.DateTimeFormat().resolvedOptions().timeZone}</legend>
             <Field label="Opening time"><input className="field" type="datetime-local" value={auctionForm.opensAt} onChange={e=>setAuctionForm(prev=>({...prev,opensAt:e.target.value}))}/></Field>
-            <Field label="Closing time"><input className="field" type="datetime-local" value={auctionForm.closesAt} onChange={e=>setAuctionForm(prev=>({...prev,closesAt:e.target.value}))}/></Field>
+            <Field label="Closing time"><input className="field" type="datetime-local" required value={auctionForm.closesAt} onChange={e=>setAuctionForm(prev=>({...prev,closesAt:e.target.value}))}/></Field>
           </fieldset>
           <Field label="Initial status"><select className="field" value={auctionForm.lifecycle} onChange={e=>setAuctionForm({...auctionForm,lifecycle:e.target.value as AuctionLifecycle})}>
-            <option value="draft">Draft</option><option value="scheduled">Scheduled</option><option value="live">Live</option>
+            <option value="draft">Draft</option><option value="scheduled">Scheduled</option>
           </select></Field>
           <Photos limit={1} photos={auctionForm.image?[auctionForm.image]:[]} change={items=>setAuctionForm(prev=>({...prev,image:items[0]||""}))}/>
           <Field label="Description (optional)"><textarea className="field" rows={2} maxLength={4000} value={auctionForm.description} onChange={e=>setAuctionForm({...auctionForm,description:e.target.value})}/></Field>
@@ -2056,9 +1970,6 @@ export default function AdminPage() {
             <p style={{ margin: "0 0 6px", fontSize: 14 }}><strong>Detail:</strong> {appDetail.detail}</p>
             <p style={{ margin: "0 0 6px", fontSize: 14 }}><strong>Status:</strong> {appDetail.status}</p>
             <p style={{ margin: "0 0 6px", fontSize: 14 }}><strong>Submitted:</strong> {new Date(appDetail.createdAt).toLocaleString()}</p>
-            {appDetail.kind === "auction" ? (
-              <p style={{ margin: 0, fontSize: 14 }}><strong>Payment:</strong> {appDetail.paymentStatus ?? "pending"}</p>
-            ) : null}
           </div>
           {appDetail.notes.length ? (
             <div style={{ marginTop: 14 }}>

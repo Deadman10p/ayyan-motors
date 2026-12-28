@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
-import { useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { AppProvider, useApp } from "./context/AppContext";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
@@ -8,7 +8,7 @@ import ShowroomPage from "./pages/ShowroomPage";
 import VehiclesPage from "./pages/VehiclesPage";
 import MarketplacePage from "./pages/MarketplacePage";
 import AccessoriesPage from "./pages/AccessoriesPage";
-import AuctionPage from "./pages/AuctionPage";
+const AuctionPage = lazy(() => import("./pages/AuctionPage"));
 import AboutPage from "./pages/AboutPage";
 import CarDetailPage from "./pages/CarDetailPage";
 import AdminPage from "./pages/AdminPage";
@@ -33,7 +33,7 @@ function Layout() {
     <div className="motor-shell" data-route={pathname.split("/")[1] || "home"}>
       <Navbar />
       <AppErrorBoundary key={pathname}><Outlet /></AppErrorBoundary>
-      {!isAdmin && <Footer />}
+      {!isAdmin && pathname !== "/auctions" && <Footer />}
     </div>
   );
 }
@@ -72,7 +72,7 @@ export default function App() {
               <Route path="/marketplace" element={<MarketplacePage />} />
               <Route path="/markets" element={<Navigate to="/marketplace" replace />} />
               <Route path="/accessories" element={<AccessoriesPage />} />
-              <Route path="/auctions" element={<AuctionPage />} />
+              <Route path="/auctions" element={<Suspense fallback={<main className="account-loading">Opening auctions…</main>}><AuctionPage /></Suspense>} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/car/:id" element={<CarDetailPage />} />
               <Route path="/feedback" element={<FeedbackPage />} />
