@@ -195,16 +195,7 @@ function findProduct(draft, id) {
 /* Auctions                                                            */
 /* ------------------------------------------------------------------ */
 
-const AUCTION_LIFECYCLES = [
-  "draft",
-  "scheduled",
-  "live",
-  "ended",
-  "settlement",
-  "completed",
-  "cancelled",
-  "suspended",
-];
+const AUCTION_LIFECYCLES = ["draft", "scheduled"];
 
 function lifecycleToPublicStatus(lifecycle) {
   if (lifecycle === "live") return "Open";
@@ -214,9 +205,16 @@ function lifecycleToPublicStatus(lifecycle) {
 
 function auctionInput(raw) {
   const input = raw && typeof raw === "object" ? raw : {};
+  if (!input.image) fail(400,"A vehicle photo is required.");
   if (!AUCTION_LIFECYCLES.includes(input.lifecycle)) fail(400, "Choose a valid auction lifecycle.");
   if (num(input.startingPrice, "Starting price") <= 0) fail(400, "Starting price must be greater than zero.");
-  if (num(input.increment ?? 0, "Bid increment") < 0) fail(400, "Bid increment cannot be negative.");
+  if (num(input.increment ?? 0, "Bid increment") <= 0) fail(400, "Enter a positive bid increment.");
+  if (!(Date.parse(input.closesAt) > Date.now()) || (input.opensAt && !(Date.parse(input.opensAt) < Date.parse(input.closesAt))))
+    fail(400, "Choose a future closing time after opening.");
+  for (const amount of [input.startingPrice,input.increment,input.reservePrice || 1]) {
+    const n = Number(amount);
+    if (!(n > 0 && n <= 1e9 && Math.round(n*100)/100 === n)) fail(400, "Enter positive prices in USD with up to two decimal places.");
+  }
   return {
     car: text(input.car, "Vehicle name", 160),
     image: input.image ? text(input.image, "Auction image", 10_000_000) : "",
@@ -308,7 +306,6 @@ export function buildApplicationRecord(kind, data, options = {}) {
     applicantType: ["individual", "business"].includes(input.applicantType)
       ? input.applicantType
       : undefined,
-    paymentStatus: kind === "auction" ? "pending" : undefined,
     status: "submitted",
     userId: options.userId || undefined,
     createdAt: nowIso(),
@@ -525,7 +522,7 @@ export const adminActions = {
     draft.auctions.unshift({
       id,
       car: input.car,
-      image: input.image || "/images/cars/raptor-1.jpg",
+      image: input.image,
       pos: "50% 55%",
       status: lifecycleToPublicStatus(input.lifecycle),
       lifecycle: input.lifecycle,
@@ -546,6 +543,7 @@ export const adminActions = {
 
   setAuctionLifecycle(draft, payload, actor) {
     const a = findAuction(draft, payload?.id);
+    if (a.saleId || a.bids || !AUCTION_LIFECYCLES.includes(a.lifecycle)) fail(409,"Active and closed lots cannot be edited.");
     if (!AUCTION_LIFECYCLES.includes(payload?.lifecycle)) fail(400, "Choose a valid auction lifecycle.");
     const old = a.lifecycle;
     a.lifecycle = payload.lifecycle;
@@ -555,10 +553,11 @@ export const adminActions = {
 
   updateAuction(draft, payload, actor) {
     const a = findAuction(draft, payload?.id);
+    if (a.saleId || a.bids || !AUCTION_LIFECYCLES.includes(a.lifecycle)) fail(409,"Active and closed lots cannot be edited.");
     const input = auctionInput(payload?.input);
     a.car = input.car;
     a.image = input.image || a.image;
-    a.startingPrice = input.startingPrice;
+    a.currentBid = a.startingPrice = input.startingPrice;
     a.reservePrice = input.reservePrice;
     a.increment = input.increment;
     a.opensAt = input.opensAt;
@@ -573,6 +572,9 @@ export const adminActions = {
   setApplicationStatus(draft, payload, actor) {
     const a = findApplication(draft, payload?.id);
     if (!APPLICATION_STATUSES.includes(payload?.status)) fail(400, "Choose a valid application status.");
+    if (a.kind === "auction" && payload.status === "approved" && (!a.userId ||
+      draft.applications.find(x => x.kind === "auction" && x.userId === a.userId)?.id !== a.id))
+      fail(409,"Approve the latest signed-in application only.");
     const old = a.status;
     a.status = payload.status;
     const note = optionalText(payload?.note, 1000);
@@ -662,6 +664,7 @@ export const adminActions = {
   },
 
   resetAdminState(draft, _payload, actor) {
+    if (draft.sale || draft.auctions.some(a => a.saleId || a.bids)) fail(409,"Auction records must be retained. Reset is unavailable.");
     const fresh = createAppSeed();
     for (const key of APP_COLLECTIONS) draft[key] = fresh[key];
     audit(draft, actor, "Admin data reset", "Site content", "Returned to the starting catalogue.");
@@ -673,7 +676,7 @@ export function notificationForUser(notification, user, applications) {
   if (notification.channel !== "in-app") return false;
   if (notification.status === "failed") return false;
   const mine = applications.filter(
-    (a) => a.userId === user.id || String(a.email).toLowerCase() === user.email.toLowerCase()
+    (a) => a.userId === user.id || (a.kind === "seller" && String(a.email).toLowerCase() === user.email.toLowerCase())
   );
   switch (notification.audience) {
     case "all":

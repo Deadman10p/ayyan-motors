@@ -1,3 +1,4 @@
+import { application } from "./auction.mjs";
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -185,9 +186,7 @@ async function publicContent() {
   return await db.read((data) => ({
     vehicles: data.vehicles.filter((v) => v.publication === "published"),
     products: data.products.filter((p) => p.publication === "published"),
-    auctions: data.auctions.filter(
-      (a) => ["live", "scheduled", "ended", "settlement", "completed"].includes(a.lifecycle)
-    ),
+    auctions: [], // The room is served only through the authenticated auction endpoint.
   }));
 }
 
@@ -195,6 +194,8 @@ async function adminState() {
   return await db.read((data) => {
     const state = {};
     for (const key of APP_COLLECTIONS) state[key] = data[key];
+    state.sale = db.auctionReady ? data.sale : null;
+    state.auctionReady = !!db.auctionReady;
     state.customers = data.users
       .filter((u) => u.role === "customer")
       .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
@@ -288,7 +289,7 @@ async function handleAuth(req, res, pathname) {
         name,
         email,
         phone,
-        role: email === "admin@gmail.com" ? "admin" : "customer",
+        role: "customer",
         status: "active",
         passwordHash: hashPassword(body.password),
         createdAt: now,
@@ -439,7 +440,7 @@ async function handleMe(req, res, pathname) {
     const data = await db.read((draft) => {
       const email = user.email.toLowerCase();
       const applications = draft.applications.filter(
-        (a) => a.userId === user.id || String(a.email).toLowerCase() === email
+        (a) => a.userId === user.id || (a.kind === "seller" && String(a.email).toLowerCase() === email)
       );
       const feedback = draft.feedback
         .filter((f) => f.userId === user.id || (f.email || "").toLowerCase() === email)
@@ -491,6 +492,28 @@ async function handleMe(req, res, pathname) {
 }
 
 async function handlePublic(req, res, pathname) {
+  const command = {
+    "GET /api/auction/room": "room", "POST /api/auction/bid": "bid",
+    "POST /api/auction/handoff": "handoff", "POST /api/admin/auction": "control",
+  }[req.method + " " + pathname];
+  if (command) {
+    const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
+    if (!token) throw new ApiError(401,"Sign in required.");
+    if (!db.auctionReady) {
+      const {user} = await requireUser(req);
+      if (command !== "room") throw new ApiError(403,"Live auctions are disabled until private storage is configured.");
+      const form = await db.read(d => application(d,user.id));
+      return sendJson(res,200,{serverNow:Date.now(),mode:"off",lots:[],wins:[],status:form?.status,note:form?.notes?.[0]?.text});
+    }
+    if (command !== "room" && !req.headers["content-type"]?.startsWith("application/json"))
+      throw new ApiError(415,"Expected JSON.");
+    const body = command === "room" ? {} : await readBody(req);
+    const result = await db.auction(hashToken(token), command, body || {});
+    if (command === "room" && result.channel && new URL(req.url,"http://localhost").searchParams.get("known") === result.channel)
+      for (const lot of result.lots) delete lot.image;
+    return sendJson(res,200,result);
+  }
+
   if (req.method === "GET" && pathname === "/api/content") {
     return sendJson(res, 200, await publicContent());
   }
@@ -503,8 +526,19 @@ async function handlePublic(req, res, pathname) {
     const auth = await getAuth(req);
     const body = await readBody(req);
     const kind = body.kind;
+    if (kind === "auction") {
+      if (!auth) throw new ApiError(401, "Sign in before applying.");
+      if (auth.user.role !== "customer") throw new ApiError(403, "Use a customer account to apply.");
+      body.data = { ...body.data, email:auth.user.email };
+      if (!/^\+?\d{7,15}$/.test(String(body.data.phone || "").replace(/[ ()-]/g,"")))
+        throw new ApiError(400,"Enter a valid WhatsApp number with country code.");
+    }
     const record = buildApplicationRecord(kind, body.data, { userId: auth?.user.id });
     await db.update((draft) => {
+      const previous = kind === "auction" && application(draft, record.userId);
+      if (previous && !["more-info","rejected","withdrawn"].includes(previous.status))
+        throw new ApiError(409,"You already have an application on this account.");
+      if (previous?.status === "more-info") previous.status = "withdrawn";
       draft.applications.unshift(record);
       draft.audit.unshift({
         id: newId("audit"),
@@ -569,7 +603,8 @@ async function handlePublic(req, res, pathname) {
 
 async function handleAdmin(req, res, pathname) {
   if (req.method === "GET" && pathname === "/api/admin/state") {
-    await requireAdmin(req);
+    const auth = await requireAdmin(req);
+    if (db.auctionReady && await db.read(d => !!d.sale)) await db.auction(auth.tokenHash, "room", {});
     return sendJson(res, 200, { state: await adminState() });
   }
 
@@ -577,7 +612,7 @@ async function handleAdmin(req, res, pathname) {
     const { user } = await requireAdmin(req);
     const body = await readBody(req);
     const action = body.action;
-    const handler = adminActions[action];
+    const handler = Object.hasOwn(adminActions,action) && adminActions[action];
     if (typeof handler !== "function") throw new ApiError(400, "Unknown admin action.");
     const result = await db.update((draft) => handler(draft, body.payload || {}, user));
     return sendJson(res, 200, { ok: true, result: result ?? null, state: await adminState() });

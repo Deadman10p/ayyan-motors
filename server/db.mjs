@@ -1,4 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
+import { transact } from "./auction.mjs";
+import { ApiError } from "./domain.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,17 +29,18 @@ try {
 }
 
 // Use Supabase when AYAN_DB_FILE is NOT set and Supabase env vars are present
+const secret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 const USE_SUPABASE =
   !process.env.AYAN_DB_FILE &&
   process.env.VITE_SUPABASE_URL &&
-  process.env.VITE_SUPABASE_ANON_KEY;
+  (secret || process.env.VITE_SUPABASE_ANON_KEY);
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "https://qwadgwkkwpthzlhrsxpw.supabase.co";
 const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY || "sb_publishable_V7qDyBEyJiROkBPa_dK-Kg__NYSFvlJ";
 
 let supa = null;
 if (USE_SUPABASE) {
-  supa = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  supa = createClient(SUPABASE_URL, secret || SUPABASE_ANON_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 }
@@ -69,16 +72,16 @@ function createFileDatabase(file = DEFAULT_FILE) {
         return ensureShape(JSON.parse(raw));
       }
     } catch (err) {
-      console.error("[db] Could not read data file. Starting with a fresh seed.", err.message);
+      throw new Error("Cannot load database. Restore the file before starting.", { cause:err });
     }
     return defaults();
   }
 
-  function save() {
+  function save(value = data) {
     const dir = path.dirname(file);
     fs.mkdirSync(dir, { recursive: true });
     const tmp = file + ".tmp";
-    fs.writeFileSync(tmp, JSON.stringify(data, null, 2), "utf8");
+    fs.writeFileSync(tmp, JSON.stringify(value, null, 2), "utf8");
     fs.renameSync(tmp, file);
   }
 
@@ -87,14 +90,27 @@ function createFileDatabase(file = DEFAULT_FILE) {
 
   return {
     file,
+    auctionReady: !process.env.VERCEL_ENV && process.env.NODE_ENV !== "production",
+    auction(token, command, body) {
+      for (;;) {
+        const draft = structuredClone(data);
+        const tx = transact(draft, token, command, body, Date.now());
+        if (tx.events.length) {
+          (draft.auctionEvents ??= []).push(...tx.events);
+          save(draft);
+          data = draft;
+        }
+        if (!tx.retry) return tx.result;
+      }
+    },
     read(selector = (value) => value) {
       return structuredClone(selector(data));
     },
     update(mutator) {
       const draft = structuredClone(data);
       const result = mutator(draft);
+      save(draft);
       data = draft;
-      save();
       return result;
     },
     /* Used only by tests or a seed command. */
@@ -107,54 +123,53 @@ function createFileDatabase(file = DEFAULT_FILE) {
 
 // Supabase-backed database adapter using JSONB app_state table
 function createSupabaseDatabase() {
-  let tableCache = new Map();
-
-  async function _ensureAppState() {
-    // Ensure the app_state table has a row with the current data
-    const { data, error } = await supa.from("app_state").select("*").single();
-
-    if (error || !data) {
-      // Insert initial state seeded from the file-based seed
-      const initial = createDatabaseSeed();
-      const { error: insertError } = await supa.from("app_state").insert({
-        id: "current",
-        data: initial,
-        updated_at: new Date().toISOString(),
-      }).single();
-
-      if (insertError) throw new Error(`Supabase seed error: ${insertError.message}`);
-      return initial;
-    }
-
-    return data.data;
+  async function current() {
+    const {data, error} = await supa.from("app_state").select("*").eq("id","current").maybeSingle();
+    if (error) throw new Error(error.message);
+    if (data) return data;
+    const seeded = await supa.from("app_state").insert({id:"current", data:createDatabaseSeed()}).select().single();
+    if (seeded.error?.code === "23505") return current();
+    if (seeded.error) throw new Error(seeded.error.message);
+    return seeded.data;
   }
 
-  async function read(selector = (value) => value) {
-    const data = await _ensureAppState();
-    return selector(data);
+  async function read(selector = value => value) {
+    return selector((await current()).data);
   }
 
+  // All existing site writes share the same row. Never overwrite a concurrent
+  // auction transaction with a stale login, inventory edit or approval.
   async function update(mutator) {
-    // 1. Read current state from Supabase
-    const current = await _ensureAppState();
+    for (let attempt=0; attempt<8; attempt++) {
+      const {data, updated_at} = await current();
+      const result = mutator(data);
+      const saved = await supa.from("app_state").update({data}).eq("id","current")
+        .eq("updated_at",updated_at).select("updated_at").maybeSingle();
+      if (saved.error) throw new Error(saved.error.message);
+      if (saved.data) return result;
+    }
+    throw new ApiError(409,"Site data changed. Please retry.");
+  }
 
-    // 2. Create a mutable clone
-    const draft = JSON.parse(JSON.stringify(current));
-
-    // 3. Run the mutator on the clone
-    const result = mutator(draft);
-
-    // 4. Upsert the entire updated state back to Supabase
-    const { error } = await supa.from("app_state").upsert({
-      id: "current",
-      data: draft,
-      updated_at: new Date().toISOString(),
-    });
-
-    if (error) throw new Error(`Supabase update error: ${error.message}`);
-
-    // 5. Return the mutator result (same contract as file-based DB)
-    return result;
+  async function auction(token, command, body) {
+    for (let attempt=0; attempt<8; attempt++) {
+      const {data, error} = await supa.rpc("auction_snapshot", {
+        token, request_key_in: command === "bid" && typeof body.key === "string" ? body.key : null,
+      });
+      if (error) throw new ApiError(503,"Auction storage is unavailable. Check the database migration.");
+      if (!data) throw new ApiError(401,"Sign in required.");
+      const {state, version, time} = data;
+      const count = state.auctionBids.length;
+      const tx = transact(state, token, command, body, time, true);
+      if (!tx.events.length) return tx.result;
+      const saved = await supa.rpc("auction_commit", {
+        expected:version, sampled:time, lots:state.auctions, room:state.sale ?? null,
+        events:tx.events, bid:state.auctionBids[count] ?? null,
+      });
+      if (saved.error) throw new ApiError(503,"Auction update unavailable. Refresh before retrying.");
+      if (saved.data && !tx.retry) return tx.result;
+    }
+    throw new ApiError(409,"The auction changed. Review the latest price.");
   }
 
   /* Used only by tests or a seed command. */
@@ -179,6 +194,7 @@ function createSupabaseDatabase() {
 
   return {
     file: "supabase-db",
+    auctionReady: !!secret, auction,
     read,
     update,
     replace,
