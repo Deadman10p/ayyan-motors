@@ -65,6 +65,9 @@ export type AuctionRecord = Auction & {
   createdAt: string;
   description?: string;
   winner?: string;
+  reference?: string;
+  saleId?: string;
+  closedAt?: string;
 };
 
 export type ApplicationKind = "seller" | "auction";
@@ -149,6 +152,8 @@ export type AdminCustomer = {
 };
 
 export type State = {
+  sale?: {id:string;mode:"preview"|"live"} | null;
+  auctionReady?: boolean;
   vehicles: Vehicle[];
   products: Product[];
   stockMoves: StockMove[];
