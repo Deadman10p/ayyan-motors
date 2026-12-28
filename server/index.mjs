@@ -191,11 +191,12 @@ async function publicContent() {
 }
 
 async function adminState() {
+  const ready = !!(await db.auctionReady?.());
   return await db.read((data) => {
     const state = {};
     for (const key of APP_COLLECTIONS) state[key] = data[key];
-    state.sale = db.auctionReady ? data.sale : null;
-    state.auctionReady = !!db.auctionReady;
+    state.sale = ready ? data.sale : null;
+    state.auctionReady = ready;
     state.customers = data.users
       .filter((u) => u.role === "customer")
       .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
@@ -499,7 +500,7 @@ async function handlePublic(req, res, pathname) {
   if (command) {
     const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
     if (!token) throw new ApiError(401,"Sign in required.");
-    if (!db.auctionReady) {
+    if (!(await db.auctionReady?.())) {
       const {user} = await requireUser(req);
       if (command !== "room") throw new ApiError(403,"Live auctions are disabled until private storage is configured.");
       const form = await db.read(d => application(d,user.id));
@@ -604,7 +605,7 @@ async function handlePublic(req, res, pathname) {
 async function handleAdmin(req, res, pathname) {
   if (req.method === "GET" && pathname === "/api/admin/state") {
     const auth = await requireAdmin(req);
-    if (db.auctionReady && await db.read(d => !!d.sale)) await db.auction(auth.tokenHash, "room", {});
+    if (await db.auctionReady?.() && await db.read(d => !!d.sale)) await db.auction(auth.tokenHash, "room", {});
     return sendJson(res, 200, { state: await adminState() });
   }
 

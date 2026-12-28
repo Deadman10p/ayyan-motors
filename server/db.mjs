@@ -90,7 +90,7 @@ function createFileDatabase(file = DEFAULT_FILE) {
 
   return {
     file,
-    auctionReady: !process.env.VERCEL_ENV && process.env.NODE_ENV !== "production",
+    auctionReady: () => !process.env.VERCEL_ENV && process.env.NODE_ENV !== "production",
     auction(token, command, body) {
       for (;;) {
         const draft = structuredClone(data);
@@ -151,6 +151,18 @@ function createSupabaseDatabase() {
     throw new ApiError(409,"Site data changed. Please retry.");
   }
 
+  // A server key can be provisioned before the migration. Leave registration
+  // available and the room off until the private RPC is accessible.
+  let readyUntil = 0;
+  async function auctionReady() {
+    if (!secret) return false;
+    if (Date.now() < readyUntil) return true;
+    const {error} = await supa.rpc("auction_snapshot",{token:null,request_key_in:null});
+    if (error) return false;
+    readyUntil = Date.now() + 60000;
+    return true;
+  }
+
   async function auction(token, command, body) {
     for (let attempt=0; attempt<8; attempt++) {
       const {data, error} = await supa.rpc("auction_snapshot", {
@@ -194,7 +206,7 @@ function createSupabaseDatabase() {
 
   return {
     file: "supabase-db",
-    auctionReady: !!secret, auction,
+    auctionReady, auction,
     read,
     update,
     replace,
