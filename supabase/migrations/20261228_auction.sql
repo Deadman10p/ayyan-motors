@@ -1,6 +1,20 @@
 -- Deploy the server with SUPABASE_SECRET_KEY (never VITE_*) before applying.
 -- Review existing administrators, sessions and approvals before the first sale.
 begin;
+set local lock_timeout = '3s';
+-- Earlier deployments may only have the timestamp column. Guarantee that
+-- every update, including two writes in one transaction, advances the version.
+create function public.advance_auction_version() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  new.updated_at := greatest(clock_timestamp(), old.updated_at + interval '1 microsecond');
+  return new;
+end $$;
+revoke execute on function public.advance_auction_version() from public, anon, authenticated;
+drop trigger if exists handle_app_state_updated on public.app_state;
+create trigger handle_app_state_updated before update on public.app_state
+  for each row execute function public.advance_auction_version();
+
 drop policy if exists "Anyone can read app_state" on public.app_state;
 drop policy if exists "Anyone can insert app_state" on public.app_state;
 drop policy if exists "Anyone can update app_state" on public.app_state;
@@ -80,4 +94,14 @@ begin
 end $$;
 revoke execute on function public.auction_snapshot(text,text), public.auction_commit(timestamptz,bigint,jsonb,jsonb,jsonb,jsonb) from public, anon, authenticated;
 grant execute on function public.auction_snapshot(text,text), public.auction_commit(timestamptz,bigint,jsonb,jsonb,jsonb,jsonb) to service_role;
+-- Fail closed if privilege inheritance or project-specific roles defeat isolation.
+do $$
+begin
+  if has_table_privilege('anon','public.app_state','SELECT,INSERT,UPDATE,DELETE')
+     or has_table_privilege('authenticated','public.app_state','SELECT,INSERT,UPDATE,DELETE')
+     or has_table_privilege('service_role','public.auction_bids','UPDATE,DELETE')
+     or has_function_privilege('anon','public.auction_snapshot(text,text)','EXECUTE')
+     or has_function_privilege('authenticated','public.auction_commit(timestamptz,bigint,jsonb,jsonb,jsonb,jsonb)','EXECUTE')
+  then raise exception 'Auction privileges are unsafe'; end if;
+end $$;
 commit;
