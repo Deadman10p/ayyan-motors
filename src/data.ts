@@ -16,6 +16,7 @@ export type Car = {
   gallery: { src: string; pos: string; label: string }[];
   seller: string;
   sellerType: string;
+  source?: "dealer" | "marketplace";
   color: string;
   stock: boolean;
   desc: string;
@@ -47,9 +48,8 @@ export const salesCars: Car[] = [
   make({ id: "mercedes-g-class-2020", name: "Mercedes Benz G Class 350d 2020", price: 185000, type: "SUV", year: 2020, km: 133100, fuel: "Diesel", color: "Pearl white", desc: "2020 Pearl Mercedes Benz G Class 350d Manufaktur Edition 4WD. Engine: 3000cc Diesel. Mileage: 133,100km. Chassis: W1N4633492X356309. Features: Sunroof, Black Leather Seats, Night Package, Exclusive Black Out 20'' Alloy Wheels, Radar Detector." }, "gclass", 18),
 ];
 
-export const marketCars: Car[] = [];
 export const vehiclesCars: Car[] = salesCars;
-export const allCars: Car[] = [...salesCars, ...marketCars];
+export const allCars: Car[] = [...salesCars];
 export const findCar = (id: string) => allCars.find((c) => c.id === id);
 
 /* Add real items here and the Accessories and Auctions pages will list them. */
