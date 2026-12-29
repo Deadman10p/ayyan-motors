@@ -12,12 +12,12 @@ import "./discovery.css";
 const slideDuration = 6500;
 const slides = [
   {image:"midnight", title:["Cars worth","the drive."], copy:"Vehicle imports and exports from Kampala, Uganda.", label:"Browse vehicles", url:"/vehicles"},
-  {image:"gwagon", title:["Inside the","showroom."], copy:"Take a closer look at our trucks, SUVs and vans.", label:"Explore the showroom", url:"/showroom"},
+  {image:"gwagon", title:["Gear for","the road."], copy:"Find parts and accessories for your car.", label:"Shop accessories", url:"/accessories"},
   {image:"mercedes", title:["Your car,","our marketplace."], copy:"Apply to sell your car through Ayyan Motors.", label:"List your vehicle", url:"/marketplace"},
   {image:"bmw", title:["Ready to bid?"], copy:"Apply for bidder access and preview upcoming sales.", label:"View auctions", url:"/auctions"}
 ];
 const services = [
-  ["Showroom","/showroom","Browse the collection by make and model."],
+  ["Vehicles","/vehicles","Browse cars sold by Ayyan Motors."],
   ["Marketplace","/marketplace","Apply to list your own vehicle."],
   ["Auctions","/auctions","Register to bid or enter the auction room."],
   ["Accessories","/accessories","Find parts and extras for your car."]
@@ -40,7 +40,7 @@ function Compare({cars}:{cars:Car[]}) {
       <p className="motor-label">Side by side</p>
       <h2 id="compare-title">Which one fits?</h2>
       <p className="muted">Pick two vehicles to compare their prices, mileage and specifications.</p>
-      <Link className="text-link" to="/showroom">Explore the showroom <ArrowRight size={16}/></Link>
+      <Link className="text-link" to="/vehicles">Browse vehicles <ArrowRight size={16}/></Link>
     </div>
     {[first,second].map((car,i)=>{
       const other=i===0 ? second : first;
@@ -159,9 +159,9 @@ function Visit({dark}:{dark:boolean}) {
       </a>
     </div>
     <OfficeMap/>
-    <Link className="visit-photo" to="/showroom">
+    <Link className="visit-photo" to="/vehicles">
       <img loading="lazy" src={dark?"/images/lot-night.jpg":"/images/lot-day.jpg"} alt=""/>
-      <span>Explore the showroom <ArrowUpRight size={20}/></span>
+      <span>Browse vehicles <ArrowUpRight size={20}/></span>
     </Link>
     <div className="visit-info visit-contact">
       <h3>Contact us</h3>
@@ -177,7 +177,7 @@ function Visit({dark}:{dark:boolean}) {
 export default function LandingPage() {
   const {dark} = useApp();
   const catalogueStatus = useCatalogueStatus();
-  const cars = usePublishedVehicles().filter(car=>car.stock).sort((a,b)=>Number(b.featured)-Number(a.featured));
+  const cars = usePublishedVehicles().filter(car=>car.source!=="marketplace" && car.stock).sort((a,b)=>Number(b.featured)-Number(a.featured));
   const [body,setBody] = useState("");
   const types = [...new Set(cars.map(car=>car.type))];
   const filter = types.includes(body) ? body : "";
@@ -256,7 +256,7 @@ export default function LandingPage() {
           </button>)}
         </div>}
         <SaleCards key={filter} cars={matches}/>
-        {!cars.length && <p className="muted">{catalogueStatus==="loading" ? "Loading vehicles…" : "Ask us about current availability or explore the showroom."}</p>}
+        {!cars.length && <p className="muted">{catalogueStatus==="loading" ? "Loading vehicles…" : "Ask us about current availability."}</p>}
       </motion.section>
       <Visit dark={dark}/>
       <section aria-label="Services" className="motor-services">{services.map(([label,url,copy],i)=>

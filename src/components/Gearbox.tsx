@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import "./gearbox.css";
 
 export const destinations = [
-  ["/","Home"], ["/vehicles","Vehicles"], ["/showroom","Showroom"],
+  ["/","Home"], ["/vehicles","Vehicles"], ["/about","About us"],
   ["/marketplace","Marketplace"], ["/auctions","Auctions"], ["/accessories","Accessories"]
 ];
 
@@ -15,10 +15,9 @@ const position = (gear:number):Point => gear<0 ? neutral : {x:Math.floor(gear/2)
 const percent = (n:number) => n+"%";
 const clamp = (n:number) => Math.max(0,Math.min(n,100));
 
-export default function Gearbox({onSelect}:{onSelect:()=>void}) {
-  const {pathname} = useLocation();
+export default function Gearbox({onSelect,section}:{onSelect:()=>void;section:string}) {
   const navigate = useNavigate();
-  const active = destinations.findIndex(([to]) => pathname===to || (to==="/vehicles" && pathname.startsWith("/car/")));
+  const active = destinations.findIndex(([to]) => section===to);
   const reduced = useReducedMotion();
   const rails = useRef<HTMLDivElement>(null);
   const grab = useRef<Grab|null>(null);

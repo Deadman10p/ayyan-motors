@@ -85,7 +85,7 @@ export default function SplashScreen() {
           flexWrap: "wrap",
         }}>
           <Link
-            to="/showroom"
+            to="/vehicles"
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -98,7 +98,7 @@ export default function SplashScreen() {
               color: "#fff",
             }}
           >
-            Browse Showroom
+            Browse vehicles
             <svg
               width={17}
               height={17}

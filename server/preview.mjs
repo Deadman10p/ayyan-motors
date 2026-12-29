@@ -1,3 +1,4 @@
+import { publicVehicle } from "./domain.mjs";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -60,7 +61,7 @@ function shell(html, origin, car, photo) {
   const canonical = origin + (car ? "/car/" + slug : "/");
   const rev = createHash("sha256").update(photo.src).digest("hex").slice(0,12);
   const image = photo.remote ? photo.src : origin + "/vehicle-preview/" + (slug || "_dealer") + ".jpg?v=" + rev;
-  const alt = car && photo.src !== defaultPhoto ? car.name : "Ayyan Motors showroom";
+  const alt = car && photo.src !== defaultPhoto ? car.name : "Ayyan Motors";
   const fields = {
     "og:type":"website", "og:site_name":"Ayyan Motors", "og:url":canonical,
     "og:title":name, "og:description":description, "og:image":image,
@@ -82,7 +83,7 @@ export async function servePreview(req,res,db,id,image=false) {
     return res.end();
   }
   const origin = siteOrigin(req);
-  const car = id && id.length <= 256 ? await db.read(data => data.vehicles.find(v=>v.id===id && v.publication==="published")) : null;
+  const car = id && id.length <= 256 ? await db.read(data => data.vehicles.find(v=>v.id===id && publicVehicle(data, v))) : null;
   if (image && !car && id) {
     res.writeHead(404,{"Cache-Control":"no-store"});
     return res.end();

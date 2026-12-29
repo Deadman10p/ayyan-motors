@@ -4,7 +4,6 @@ import { AppProvider, useApp } from "./context/AppContext";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import LandingPage from "./pages/LandingPage";
-import ShowroomPage from "./pages/ShowroomPage";
 import VehiclesPage from "./pages/VehiclesPage";
 import MarketplacePage from "./pages/MarketplacePage";
 import AccessoriesPage from "./pages/AccessoriesPage";
@@ -68,7 +67,7 @@ export default function App() {
             <Route element={<Layout />}>
               <Route path="/" element={<LandingPage />} />
               <Route path="/vehicles" element={<VehiclesPage />} />
-              <Route path="/showroom" element={<ShowroomPage />} />
+              <Route path="/showroom" element={<Navigate to="/vehicles" replace />} />
               <Route path="/marketplace" element={<MarketplacePage />} />
               <Route path="/markets" element={<Navigate to="/marketplace" replace />} />
               <Route path="/accessories" element={<AccessoriesPage />} />

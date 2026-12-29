@@ -68,7 +68,7 @@
 .visit-map a svg:last-child {margin-left:auto}
 .home-visit a:focus-visible {outline-offset:-4px}
 
-.sale-deck {max-width:480px;margin:auto;min-width:0}
+.sale-deck {min-width:0}
 .deck-stack {display:grid;position:relative;isolation:isolate;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
 .deck-card {grid-area:1/1;min-width:0;transform-origin:50% 100%;cursor:grab}
 .deck-card:active {cursor:grabbing}

@@ -342,6 +342,8 @@ export default function DashboardPage() {
               <p className="record-meta">
                 Reference {a.id} · Submitted {formatDate(a.createdAt)} · Contact {a.email} · {a.phone}
               </p>
+              {a.kind === "seller" && a.status === "approved" &&
+                <Link className="text-link" to="/marketplace">Manage listings <ArrowRight size={15}/></Link>}
               {a.notes.length ? (
                 <div className="record-notes">
                   <p style={{ fontWeight: 700, margin: "0 0 6px" }}>Updates from Ayyan Motors</p>

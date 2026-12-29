@@ -1,7 +1,7 @@
 /* Dealership workspace */
 .motor-shell .wrap.page.desk{
   display:grid;grid-template-columns:218px minmax(0,1fr);align-items:start;gap:clamp(20px,2.8vw,46px);
-  padding:clamp(18px,2vw,32px) clamp(16px,2.2vw,38px) 60px;max-width:1640px
+  padding:clamp(18px,2vw,32px) var(--gutter) 60px;max-width:none
 }
 .desk-sidebar{position:sticky;top:calc(var(--bar) + 16px);max-height:calc(100dvh - var(--bar) - 32px);overflow:auto;scrollbar-width:thin;border-right:1px solid var(--line);padding-right:16px}
 .desk-user{display:flex;align-items:center;gap:12px;padding:10px 8px 22px;border-bottom:1px solid var(--line);margin-bottom:14px}

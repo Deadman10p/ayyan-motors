@@ -6,7 +6,6 @@ import { useApp } from "../context/AppContext";
 const navLinks = [
   { to: "/", label: "Home" },
   { to: "/vehicles", label: "Vehicles" },
-  { to: "/showroom", label: "Showroom" },
   { to: "/marketplace", label: "Marketplace" },
   { to: "/accessories", label: "Accessories" },
   { to: "/auctions", label: "Auctions" },

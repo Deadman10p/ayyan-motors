@@ -29,7 +29,7 @@
 .sale-gate .sale-link,.sale-review .sale-link {margin:6px auto 0}
 .sale .btn {min-height:48px}
 .sale-gate .btn,.sale-offer .btn {width:100%}
-.sale-floor,.sale-warning,.sale-win {max-width:1470px;margin:auto;padding:clamp(22px,3vw,45px) clamp(20px,5vw,84px)}
+.sale-floor,.sale-warning,.sale-win {margin:auto;padding:clamp(22px,3vw,45px) var(--gutter)}
 .sale-win,.sale-warning {background:var(--surface);border-bottom:1px solid var(--line);gap:20px;flex-wrap:wrap}
 .sale-win h2 {font-size:24px;margin:6px 0 0}
 .sale-win a,.sale-floor header button,.sale-history time {margin-left:auto}

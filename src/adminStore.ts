@@ -11,6 +11,8 @@ export type Publication = "draft" | "published" | "archived";
 export type ProductPublication = "draft" | "published" | "archived";
 
 export type Vehicle = Car & {
+  sellerApplicationId?: string;
+  withdrawnAt?: string;
   availability: Availability;
   publication: Publication;
   featured: boolean;
@@ -307,9 +309,17 @@ export function isAdminStateLoaded(): boolean {
 }
 
 /* Public site selectors */
+function visibleVehicle(v: Vehicle, s: State) {
+  if (v.publication !== "published") return false;
+  if (v.source !== "marketplace") return v.sellerType === "Official dealer";
+  // The public API strips application IDs. Staff also browse using full admin state.
+  return v.stock && (!adminLoaded || s.applications.some(a =>
+    a.id === v.sellerApplicationId && a.kind === "seller" && a.userId && a.status === "approved"));
+}
+
 export function usePublishedVehicles(): Vehicle[] {
   const s = useAdminState();
-  return s.vehicles.filter((v) => v.publication === "published");
+  return s.vehicles.filter(v => visibleVehicle(v, s));
 }
 
 export function usePublishedProducts(): Product[] {
@@ -323,7 +333,7 @@ export function useLiveAuctions(): AuctionRecord[] {
 }
 
 export function findPublishedVehicle(id: string): Vehicle | undefined {
-  return state.vehicles.find((v) => v.id === id && v.publication === "published");
+  return state.vehicles.find((v) => v.id === id && visibleVehicle(v, state));
 }
 
 /* ------------------------------------------------------------------ */

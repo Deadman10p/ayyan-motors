@@ -16,4 +16,5 @@ function createList(key: string, max: number) {
 }
 
 export const favourites = createList("ayan-favourites", 50);
+export const marketplaceComparison = createList("ayan-market-compare", 3);
 export const comparison = createList("ayan-compare", 3);

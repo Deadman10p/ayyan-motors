@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import { Heart, Share2, Columns2, X } from "lucide-react";
 import { usePreference } from "../preferences";
 import { useApp } from "../context/AppContext";
-import { comparison, favourites } from "../store";
+import { comparison as dealerComparison, marketplaceComparison, favourites } from "../store";
 import { shareVehicle } from "../shareVehicle";
-import { usePublishedVehicles } from "../adminStore";
+import { usePublishedVehicles, useCatalogueStatus } from "../adminStore";
 import type { Car } from "../data";
 import Catalogue, {type Entry} from "./Catalogue";
 
@@ -24,11 +24,18 @@ export default function Inventory({market=false}: {market?:boolean}) {
   const { fmtPrice, showToast } = useApp();
   const [studio,setStudio] = usePreference("studio",true,"localStorage");
   const saved = favourites.use();
+  const comparison = market ? marketplaceComparison : dealerComparison;
   const picked = comparison.use();
+  const status = useCatalogueStatus();
   const sheet = useRef<HTMLDialogElement>(null);
-  const sellers = vehicles.filter(v=>v.stock && v.sellerType!=="Official dealer");
-  const dealerOnly = market && !sellers.length;
-  const cars = market ? (dealerOnly ? vehicles.filter(v=>v.stock) : sellers) : vehicles;
+  const cars = vehicles.filter(v => market ? v.source === "marketplace" && v.stock : v.source !== "marketplace");
+  if (market && !cars.length) return <section className="market-empty">
+    <p className="motor-label">Marketplace</p>
+    <h1 className="page-title" aria-live="polite">{status === "loading" ? "Loading listings…" :
+      status === "ready" ? "No vehicles listed yet" : "Listings are unavailable"}</h1>
+    <p className="muted">{status === "ready" ? "Cars from approved private sellers will appear here." : "Check back in a moment."}</p>
+    <Link className="btn btn-ghost" to="/vehicles">Browse Ayyan vehicles</Link>
+  </section>;
   const compared = cars.filter(c=>picked.includes(c.id));
   const items = cars.slice().sort((a,b)=>
     Number(b.stock)-Number(a.stock) || Number(b.featured)-Number(a.featured) ||
@@ -65,9 +72,8 @@ export default function Inventory({market=false}: {market?:boolean}) {
     ]}
     tools={<>
       {market && <button className="shop-sell" onClick={()=>document.getElementById("sell-h")?.scrollIntoView()}>List your vehicle</button>}
-      <label className="shop-photo"><input type="checkbox" checked={!studio} onChange={e=>setStudio(!e.target.checked)}/>Real photos</label>
-    </>}
-    note={dealerOnly && !!cars.length && <p className="shop-note">No private listings yet. Showing Ayyan Motors stock.</p>}>
+      {!market && <label className="shop-photo"><input type="checkbox" checked={!studio} onChange={e=>setStudio(!e.target.checked)}/>Real photos</label>}
+    </>}>
       {compared.length ? (
         <div className="compare-bar">
           <span className="small">{compared.length} of 3 selected: {compared.map((c) => c.name).join(", ")}</span>
