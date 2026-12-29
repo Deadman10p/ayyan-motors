@@ -72,8 +72,8 @@ function readPhoto(file:File):Promise<string> {
   });
 }
 
-export function Photos({photos,change,limit,keepCover=false}:{
-  photos:string[];change:(items:string[])=>void;limit:number;keepCover?:boolean;
+export function Photos({photos,change,limit,keepCover=false,uploadsOnly=false}:{
+  photos:string[];change:(items:string[])=>void;limit:number;keepCover?:boolean;uploadsOnly?:boolean;
 }) {
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
@@ -97,7 +97,7 @@ export function Photos({photos,change,limit,keepCover=false}:{
   return <div className="desk-photos" aria-busy={busy}>
     <div className="desk-photo-actions">
       <label className="desk-upload"><ImagePlus size={17}/>{busy?"Preparing photos…":single ? "Choose photo" : "Add photos"}
-        <input type="file" accept="image/*" disabled={busy} multiple={!single} onChange={async e=>{
+        <input type="file" accept={uploadsOnly ? "image/jpeg,image/png,image/webp,image/avif" : "image/*"} disabled={busy} multiple={!single} onChange={async e=>{
           const files=Array.from(e.currentTarget.files||[]);
           e.currentTarget.value="";
           if(!files.length) return;
@@ -111,7 +111,7 @@ export function Photos({photos,change,limit,keepCover=false}:{
           finally {setBusy(false)}
         }}/>
       </label>
-      <button className="text-link" type="button" disabled={busy} aria-expanded={linking} onClick={()=>setLinking(!linking)}><Link2 size={15}/>Use link</button>
+      {!uploadsOnly && <button className="text-link" type="button" disabled={busy} aria-expanded={linking} onClick={()=>setLinking(!linking)}><Link2 size={15}/>Use link</button>}
       {!single && <small>{photos.length} / {limit}</small>}
     </div>
     {linking && <div className="desk-link">

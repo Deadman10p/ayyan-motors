@@ -1,89 +1,160 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { Store } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Inventory from "../components/Inventory";
-import { waLink } from "../data";
-import { addApplication } from "../adminStore";
-import { useApp } from "../context/AppContext";
-import { messageOf } from "../api";
+import { addApplication, refreshContent, type ApplicationStatus, type Vehicle } from "../adminStore";
+import { useApp, type AuthUser } from "../context/AppContext";
+import { api, messageOf } from "../api";
+import { Field, Modal, Photos } from "./AdminFields";
 
-export default function MarketplacePage() {
-  const { user, showToast } = useApp();
-  const [applied, setApplied] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [form, setForm] = useState({ name: "", email: "", phone: "", car: "" });
+type Seller = {
+  status: ApplicationStatus | null;
+  note?: string;
+  listings: Pick<Vehicle,"id"|"name"|"price"|"publication"|"availability">[];
+};
+const endpoint = "/api/me/marketplace";
 
-  useEffect(() => {
-    if (user) {
-      setForm((current) => ({ ...current, name: user.name, email: user.email, phone: current.phone || user.phone || "" }));
-    }
-  }, [user]);
+function SellerPanel({user}:{user:AuthUser}) {
+  const {fmtPrice,showToast} = useApp();
+  const [seller,setSeller] = useState<Seller>();
+  const [creating,setCreating] = useState(false);
+  const [photos,setPhotos] = useState<string[]>([]);
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState("");
+  const [reload,setReload] = useState(0);
 
-  const submitSell = async (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(()=>{
+    let current = true;
+    api<Seller>(endpoint).then(data=>{if(current) setSeller(data)})
+      .catch(e=>{if(current) setError(messageOf(e,"Unable to load your application."))});
+    return ()=>{current=false};
+  },[reload]);
+
+  function refresh() {
+    setError("");
+    setReload(n=>n+1);
+    void refreshContent().catch(()=>undefined);
+  }
+  function close() {
+    if (busy) return;
+    setCreating(false);
+    setPhotos([]);
+    setError("");
+  }
+  async function submit(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || event.currentTarget.querySelector('[aria-busy="true"]')) return;
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
     setError("");
     setBusy(true);
     try {
-      await addApplication("seller", {
-        applicant: form.name,
-        email: form.email,
-        phone: form.phone,
-        detail: "Car: " + form.car,
-      });
-      window.open(waLink("Seller application\nName: " + form.name + "\nEmail: " + form.email + "\nPhone: " + form.phone + "\nCar: " + form.car), "_blank", "noopener");
-      setApplied(true);
-      showToast("Seller application received.");
-    } catch (err) {
-      setError(messageOf(err, "Could not send the application. Try again."));
-    } finally {
-      setBusy(false);
-    }
-  };
+      if (creating) {
+        if (!photos.length) return setError("Add at least one photo of your vehicle.");
+        if (photos.join("").length > 3900000) return setError("Please choose fewer or smaller photos.");
+        setSeller(await api<Seller>(endpoint,{method:"POST",body:{...fields,photos}}));
+        setCreating(false);
+        setPhotos([]);
+        showToast("Listing sent for review.");
+      } else {
+        await addApplication("seller",{applicant:String(fields.name), email:user.email,
+          phone:String(fields.phone), detail:"Car: "+String(fields.car)});
+        setSeller({status:"submitted",listings:[]});
+        showToast("Seller application received.");
+      }
+    } catch(e) {
+      setError(messageOf(e,"Could not submit. Please try again."));
+    } finally {setBusy(false)}
+  }
+  async function withdraw(id:string) {
+    if (busy || !window.confirm("Withdraw this listing from Marketplace?")) return;
+    setBusy(true);
+    setError("");
+    try {
+      setSeller(await api<Seller>(endpoint,{method:"DELETE",body:{id}}));
+      await refreshContent().catch(()=>undefined);
+      showToast("Listing withdrawn.");
+    } catch(e) {
+      setError(messageOf(e,"Unable to withdraw. Please refresh."));
+    } finally {setBusy(false)}
+  }
 
-  return (
-    <main className="wrap page shop">
-      <Inventory market />
-      <section className="panel shop-application" aria-labelledby="sell-h">
-        <h2 id="sell-h" style={{ fontSize: 28, margin: "0 0 8px", display: "flex", gap: 10, alignItems: "center" }}>
-          <Store size={26} aria-hidden /> Sell on Ayyan Motors
-        </h2>
-        <p className="muted" style={{ maxWidth: 620 }}>
-          Register here to list a car as a private seller or affiliate. We review every application
-          before approval. Submitting opens WhatsApp with your details ready to send.
-        </p>
-        {applied ? (
-          <div role="status">
-            <p style={{ fontWeight: 600, color: "var(--accent)", margin: "0 0 8px" }}>Your application is saved. Press send in WhatsApp to complete it.</p>
-            <p className="muted small" style={{ margin: 0 }}>
-              {user ? <>Track this application on <Link to="/dashboard" className="link-accent">your dashboard</Link>.</> : <>Use the same email if you create an account, so the application shows on your dashboard.</>}
-            </p>
+  const status = seller?.status;
+  const apply = seller && (!status || ["rejected","more-info","withdrawn"].includes(status));
+  const retry = <button className="text-link" disabled={busy} onClick={refresh}>Refresh status</button>;
+  return <>
+    {error && !creating && <p className="form-error" role="alert">{error}</p>}
+    {!seller ? (error ? retry : <p>Checking your application…</p>) :
+      status === "approved" ? <>
+        <div className="market-actions">
+          <button className="btn btn-accent" disabled={busy} onClick={()=>{setError("");setCreating(true)}}>List a vehicle <ArrowRight size={16}/></button>
+          {retry}
+        </div>
+        {seller.listings.map(v=>{
+          const live = v.publication === "published" && v.availability === "available";
+          return <div key={v.id} className="market-row">
+            <div>{live ? <Link className="text-link" to={"/car/"+v.id}>{v.name}</Link> : <strong>{v.name}</strong>}
+              <small>{fmtPrice(v.price)} · {live ? "Published" : v.publication==="draft" ? "In review" :
+                v.publication==="archived" ? "Archived" : v.availability}</small>
+            </div>
+            {v.publication !== "archived" && <button className="text-link" disabled={busy} onClick={()=>withdraw(v.id)}>Withdraw</button>}
           </div>
-        ) : (
-          <form onSubmit={submitSell} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 14, alignItems: "end" }}>
-            {error ? <p className="form-error" role="alert" style={{ gridColumn: "1 / -1" }}>{error}</p> : null}
-            <div>
-              <label className="flabel" htmlFor="s-name">Full name</label>
-              <input id="s-name" required className="field" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+        })}
+        {creating && <Modal title="List a vehicle" onClose={close}>
+          <form className="desk-editor" onSubmit={submit}>
+            <div className="desk-fields">
+              <fieldset>
+                <Field label="Make"><input className="field" name="make" required maxLength={80}/></Field>
+                <Field label="Model"><input className="field" name="model" required maxLength={120}/></Field>
+                <Field label="Year"><input className="field" name="year" type="number" min="1900" max="2100" required/></Field>
+                <Field label="Body type"><input className="field" name="type" placeholder="SUV" required/></Field>
+                <Field label="Fuel"><input className="field" name="fuel" placeholder="Petrol" required/></Field>
+                <Field label="Transmission"><input className="field" name="gear" placeholder="Automatic" required/></Field>
+                <Field label="Colour"><input className="field" name="color" required/></Field>
+                <Field label="Mileage (km)"><input className="field" name="km" type="number" min="0" required/></Field>
+                <Field label="Asking price (USD)"><input className="field" name="price" type="number" min="0.01" step="0.01" required/></Field>
+              </fieldset>
+              <Field label="Condition and history"><textarea className="field" rows={3} name="desc" maxLength={5000} required/></Field>
+              <Photos photos={photos} change={setPhotos} uploadsOnly limit={5}/>
+              <small>Upload 1–5 photos. Ayyan Motors reviews each car before it appears in Marketplace.</small>
             </div>
-            <div>
-              <label className="flabel" htmlFor="s-email">Email</label>
-              <input id="s-email" required type="email" className="field" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-            </div>
-            <div>
-              <label className="flabel" htmlFor="s-phone">Phone</label>
-              <input id="s-phone" required className="field" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-            </div>
-            <div>
-              <label className="flabel" htmlFor="s-car">Car you want to list</label>
-              <input id="s-car" required className="field" placeholder="Make, model, year" value={form.car} onChange={(e) => setForm({ ...form, car: e.target.value })} />
-            </div>
-            <div style={{ display: "flex", alignItems: "end" }}>
-              <button type="submit" className="btn btn-accent" disabled={busy} style={{ width: "100%", justifyContent: "center" }}>{busy ? "Sending..." : "Apply to sell"}</button>
-            </div>
+            <footer>
+              {error && <p role="alert">{error}</p>}
+              <button type="button" className="btn btn-ghost" disabled={busy} onClick={close}>Cancel</button>
+              <button className="btn btn-accent" disabled={busy}>{busy?"Sending…":"Send for review"}</button>
+            </footer>
           </form>
-        )}
-      </section>
-    </main>
-  );
+        </Modal>}
+      </> : apply ? <>
+        {status && <p>{status === "rejected" ? "Application declined." : "Please update your details."} {seller.note}</p>}
+        <form className="market-apply" onSubmit={submit}>
+          <Field label="Name"><input className="field" name="name" defaultValue={user.name} required maxLength={120}/></Field>
+          <Field label="Account email"><input className="field" type="email" value={user.email} readOnly/></Field>
+          <Field label="WhatsApp number"><input className="field" type="tel" name="phone" defaultValue={user.phone} placeholder="+256…" required/></Field>
+          <Field label="Vehicle"><input className="field" name="car" placeholder="Year, make and model" required maxLength={180}/></Field>
+          <button className="btn btn-accent" disabled={busy}>{busy?"Sending…":"Apply to sell"}</button>
+        </form>
+      </> : <>
+        <p role="status">{status==="suspended" ? "Selling access suspended." : "Your seller application is under review."} {seller.note}</p>
+        {retry}
+      </>}
+  </>;
+}
+
+export default function MarketplacePage() {
+  const {user,authLoading} = useApp();
+  return <main className="wrap page shop">
+    <Inventory market/>
+    <section className="panel shop-application" aria-labelledby="sell-h">
+      <div>
+        <h2 id="sell-h">Sell with Ayyan Motors</h2>
+        <p className="muted">Apply for a seller account. Once approved, you can submit your car for review and track your listings here.</p>
+      </div>
+      {authLoading ? <p>Checking account…</p> : !user ?
+        <div className="market-actions">
+          <Link className="btn btn-accent" to="/login?next=/marketplace">Sign in to sell <ArrowRight size={16}/></Link>
+          <Link className="text-link" to="/signup?next=/marketplace">Create account</Link>
+        </div> : user.role==="admin" ? <Link className="text-link" to="/admin">Open admin centre <ArrowRight size={16}/></Link> :
+        <div><SellerPanel key={user.id} user={user}/></div>}
+    </section>
+  </main>;
 }

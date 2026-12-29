@@ -61,7 +61,6 @@ import {
   type Vehicle,
   type VehicleInput,
 } from "../adminStore";
-import { marketCars } from "../data";
 import { useApp } from "../context/AppContext";
 import { messageOf } from "../api";
 
@@ -425,7 +424,8 @@ export default function AdminPage() {
   const [appDetail, setAppDetail] = useState<Application | null>(null);
 
   /* ---------------- Derived metrics ---------------- */
-  const vehicles = state.vehicles;
+  const vehicles = state.vehicles.filter(v => v.source !== "marketplace" && v.sellerType === "Official dealer");
+  const marketCars = state.vehicles.filter(v => v.source === "marketplace");
   const products = state.products;
   const auctionList = state.auctions;
   const applications = state.applications;
@@ -453,7 +453,7 @@ export default function AdminPage() {
     setVehicleModal(target);
     setVehicleError("");
     if (target?.mode === "edit") {
-      const v = vehicles.find((x) => x.id === target.id);
+      const v = state.vehicles.find((x) => x.id === target.id);
       setVehicleForm(v ? vehicleToForm(v) : emptyVehicleForm);
     } else {
       setVehicleForm(emptyVehicleForm);
@@ -658,6 +658,10 @@ export default function AdminPage() {
     ];
 
     const attention: { text: string; count: number; go: SectionKey }[] = [];
+    const pendingListings = marketCars.filter(c => c.publication === "draft" &&
+      applications.some(a => a.id === c.sellerApplicationId && a.status === "approved"));
+    if (pendingListings.length)
+      attention.push({ text: "Marketplace listings awaiting review", count: pendingListings.length, go: "marketplace" });
     if (pendingSeller.length)
       attention.push({ text: "Seller applications awaiting review", count: pendingSeller.length, go: "marketplace" });
     if (pendingBidder.length)
@@ -1003,21 +1007,33 @@ export default function AdminPage() {
               <tr>
                 <Th>Car</Th>
                 <Th>Seller</Th>
-                <Th>Availability</Th>
+                <Th>Price</Th>
+                <Th>Status</Th>
+                <Th>Actions</Th>
               </tr>
             </thead>
             <tbody>
-              {marketCars.length === 0 ? (
-                <Empty colSpan={3} text="No marketplace listings have been submitted yet." />
-              ) : (
-                marketCars.map((c) => (
-                  <tr key={c.id}>
-                    <td style={{ fontWeight: 600 }}>{c.name}</td>
-                    <td>{c.seller} · {c.sellerType}</td>
-                    <td>{c.stock ? "Available" : "Unavailable"}</td>
-                  </tr>
-                ))
-              )}
+              {marketCars.length === 0 && <Empty colSpan={5} text="No marketplace listings have been submitted yet." />}
+              {marketCars.map(c => {
+                const owner = applications.find(a => a.id === c.sellerApplicationId);
+                const active = owner?.status === "approved";
+                const live = c.publication === "published";
+                return <tr key={c.id}>
+                  <td><strong>{c.name}</strong></td>
+                  <td>{owner?.applicant ?? "Unknown seller"}</td>
+                  <td>{fmtPrice(c.price)}</td>
+                  <td>{c.withdrawnAt ? "Withdrawn" : !active ? "Seller inactive" :
+                    c.publication === "draft" ? "In review" : live && !c.stock ? c.availability : c.publication}</td>
+                  <td><div style={{display:"flex", gap:8, flexWrap:"wrap"}}>
+                    {!c.withdrawnAt && <button className="btn btn-ghost" type="button"
+                      onClick={()=>openVehicleModal({mode:"edit",id:c.id})}>Review</button>}
+                    {active && !c.withdrawnAt && c.publication !== "archived" && (live || c.stock) &&
+                      <button className="btn btn-accent" type="button"
+                        onClick={()=>void run(setVehiclePublication(c.id, live ? "draft" : "published"),
+                          live ? "Listing paused." : "Published to Marketplace.")}>{live ? "Pause" : "Publish"}</button>}
+                  </div></td>
+                </tr>;
+              })}
             </tbody>
           </table>
         </div>
@@ -1746,7 +1762,7 @@ export default function AdminPage() {
     }
   };
 
-  const editingVehicle = vehicleModal?.mode === "edit" ? vehicles.find((v) => v.id === vehicleModal.id) : undefined;
+  const editingVehicle = vehicleModal?.mode === "edit" ? state.vehicles.find((v) => v.id === vehicleModal.id) : undefined;
 
   if (loading) {
     return (
@@ -1842,7 +1858,7 @@ export default function AdminPage() {
               onChange={e=>setVehicleForm({... vehicleForm,publication:e.target.value as Publication})}>
               <option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option>
             </select></Field>
-            <label className="desk-feature"><input type="checkbox" checked={vehicleForm.featured} onChange={e=>setVehicleForm({...vehicleForm,featured:e.target.checked})}/> Feature this vehicle</label>
+            {editingVehicle?.source !== "marketplace" && <label className="desk-feature"><input type="checkbox" checked={vehicleForm.featured} onChange={e=>setVehicleForm({...vehicleForm,featured:e.target.checked})}/> Feature this vehicle</label>}
           </fieldset>
         </Editor>
       </Modal>}

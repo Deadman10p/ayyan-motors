@@ -59,7 +59,8 @@ function CarDetail({ car, allCars }: { car: Car; allCars: Car[] }) {
   const [active, setActive] = useState(0);
   const saved = favourites.use().includes(car.id);
   /* Same body type first, then closest price. */
-  const related = allCars.filter((c) => c.id !== car.id).sort((a, b) => Number(b.type === car.type) - Number(a.type === car.type) || Math.abs(a.price - car.price) - Math.abs(b.price - car.price)).slice(0, 3);
+  const market = car.source === "marketplace";
+  const related = allCars.filter((c) => c.id !== car.id && (c.source === "marketplace") === market).sort((a, b) => Number(b.type === car.type) - Number(a.type === car.type) || Math.abs(a.price - car.price) - Math.abs(b.price - car.price)).slice(0, 3);
   const shot = car.gallery[active] ?? car.gallery[0];
   const total = car.gallery.length;
   const step = (by: number) => setActive((i) => (i + by + total) % total);
@@ -67,8 +68,8 @@ function CarDetail({ car, allCars }: { car: Car; allCars: Car[] }) {
 
   return (
     <main className="wrap page">
-      <Link to="/vehicles" className="btn btn-ghost">
-        <ArrowLeft size={17} aria-hidden /> All vehicles
+      <Link to={market ? "/marketplace" : "/vehicles"} className="btn btn-ghost">
+        <ArrowLeft size={17} aria-hidden /> {market ? "Marketplace" : "All vehicles"}
       </Link>
 
       <div className="detail-grid">
@@ -133,7 +134,7 @@ function CarDetail({ car, allCars }: { car: Car; allCars: Car[] }) {
                 <tr><th scope="row">Mileage</th><td className="num">{car.km.toLocaleString()} km</td></tr>
                 <tr><th scope="row">Fuel and gearbox</th><td>{car.fuel} · {car.gear}</td></tr>
                 <tr><th scope="row">Colour</th><td>{car.color}</td></tr>
-                <tr><th scope="row">Seller</th><td>{car.seller}</td></tr>
+                <tr><th scope="row">Seller</th><td>{market ? car.seller : "Ayyan Motors"}</td></tr>
               </tbody>
             </table>
           </div>
