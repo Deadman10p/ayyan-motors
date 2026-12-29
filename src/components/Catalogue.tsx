@@ -74,7 +74,7 @@ export default function Catalogue({title, items, groups, tools, children, note, 
   const location = useLocation();
   const navigate = useNavigate();
   useLayoutEffect(()=>{
-    if (!vehicle || (!location.state?.showroom && !location.search)) return;
+    if (!vehicle || !location.search) return;
     const params = new URLSearchParams(location.search);
     const selected: Filters["selected"] = {};
     for (const key of ["make","type","fuel","gear","model"]) {

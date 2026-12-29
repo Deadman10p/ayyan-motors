@@ -1,20 +1,27 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation, useMatch } from "react-router-dom";
 import { ArrowUpRight, ChevronDown, Heart, LogOut, Moon, ShoppingBasket, Sun, UserRound, X } from "lucide-react";
 import { CURRENCIES, useApp } from "../context/AppContext";
 import { favourites } from "../store";
 import { waLink } from "../data";
-import { usePublishedProducts } from "../adminStore";
+import { usePublishedProducts, usePublishedVehicles } from "../adminStore";
 
 import Gearbox, { destinations as links } from "./Gearbox";
 
-const secondary = [["/about","About us"],["/feedback","Feedback"],["/terms","Terms & conditions"]];
+const secondary = [["/feedback","Feedback"],["/terms","Terms & conditions"]];
 
 export default function Navbar() {
   const { dark, toggleDark, currency, setCurrency, fmtPrice, user, authLoading, signOut, cart, setQuantity } = useApp();
   const saved = favourites.use();
   const products = usePublishedProducts();
   const { pathname, key } = useLocation();
+  const detail = useMatch("/car/:id");
+  const vehicles = usePublishedVehicles();
+  const savedCars = vehicles.filter(v => saved.includes(v.id));
+  const savedListings = savedCars.filter(v => v.source === "marketplace").length;
+  const section = detail
+    ? (vehicles.find(v => v.id === detail.params.id)?.source === "marketplace" ? "/marketplace" : "/vehicles")
+    : pathname;
   const root = useRef<HTMLElement>(null);
   const [open,setOpen] = useState<"menu" | "basket" | "account" | null>(null);
   const close = () => setOpen(null);
@@ -40,7 +47,7 @@ export default function Navbar() {
   },[open]);
   const nav = (items: string[][]) => items.map(([to,label]) =>
     <NavLink key={to} to={to} end className={({isActive}) =>
-      isActive || (to === "/vehicles" && pathname.startsWith("/car/")) ? "current" : ""}>{label}</NavLink>);
+      isActive || to === section ? "current" : ""}>{label}</NavLink>);
   const entries = Object.entries(cart);
   const count = entries.reduce((s,[,n]) => s+n,0);
   const items = products.filter(p => cart[p.id]);
@@ -49,7 +56,7 @@ export default function Navbar() {
     {CURRENCIES.map(c=><option key={c.code}>{c.code}</option>)}</select>;
   return <header ref={root} className="motor-bar">
     <Link to="/" className="motor-wordmark" aria-label="Ayyan Motors home"><img src="/logo.svg" alt="" width="34" height="34"/>Ayyan Motors</Link>
-    <div className="desktop-gears"><Gearbox onSelect={close}/></div>
+    <div className="desktop-gears"><Gearbox onSelect={close} section={section}/></div>
     <div className="motor-tools">
       <button type="button" aria-label={dark?"Switch to day":"Switch to night"} title={dark?"Day mode":"Night mode"} onClick={toggleDark}>{dark?<Sun/>:<Moon/>}</button>
       <button type="button" aria-label={"Basket, "+count+" items"} aria-expanded={open==="basket"} onClick={()=>toggle("basket")}><ShoppingBasket/>{count>0&&<sup>{count}</sup>}</button>
@@ -64,7 +71,7 @@ export default function Navbar() {
     </div>
     {open && <div className={"motor-popover motor-"+open+"-panel"} onClick={e=>{if ((e.target as Element).closest("a")) close()}}>
       {open==="menu" && <>
-        <div className="mobile-gears"><Gearbox onSelect={close}/></div>
+        <div className="mobile-gears"><Gearbox onSelect={close} section={section}/></div>
         <nav aria-label="All pages"><div className="desktop-shortcuts">{nav(links)}</div>{nav(secondary)}</nav>
         <a href={waLink("Hello Ayyan Motors, I have a question.")} target="_blank" rel="noopener noreferrer">Let's chat <ArrowUpRight/></a>
         <label>Currency {currencyPicker}</label>
@@ -73,7 +80,8 @@ export default function Navbar() {
         {authLoading?<span>Checking account…</span>:user?<><strong>{user.name}</strong>
           <Link to="/dashboard">My dashboard</Link>
           {user.role==="admin" && <Link to="/admin">Administration</Link>}</>:<>{nav([["/login","Sign in"],["/signup","Create account"]])}</>}
-        <Link to="/vehicles?saved=1"><Heart/> Saved vehicles ({saved.length})</Link>
+        <Link to="/vehicles?saved=1"><Heart/> Saved vehicles ({savedCars.length - savedListings})</Link>
+        {savedListings > 0 && <Link to="/marketplace?saved=1"><Heart/> Saved listings ({savedListings})</Link>}
         <label>Currency {currencyPicker}</label>
         {user&&<button onClick={()=>{close();void signOut()}}><LogOut/>Sign out</button>}
       </>}
