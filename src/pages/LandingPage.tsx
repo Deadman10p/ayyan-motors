@@ -135,29 +135,16 @@ function SaleDeck({ cars }: { cars: Car[] }) {
 const office = {lat:0.30792, lng:32.56334};
 const destination = encodeURIComponent(office.lat+","+office.lng);
 const maps = "https://www.google.com/maps/";
-const zoom = 16;
-const tileCount = 2 ** zoom;
-const tileX = (office.lng + 180) / 360 * tileCount;
-const tileY = (1 - Math.asinh(Math.tan(office.lat*Math.PI/180))/Math.PI) / 2 * tileCount;
-const tileLeft = Math.round(tileX)-1;
-const tileTop = Math.round(tileY)-1;
-const tiles = [0,1,2,3].map(i =>
-  "https://tile.openstreetmap.org/"+zoom+"/"+(tileLeft+i%2)+"/"+(tileTop+Math.floor(i/2))+".png"
-);
+// Google Maps' share embed for the pin above. Regenerate if the office moves.
+const officePreview = "https://www.google.com/maps/embed?pb=!1m17!1m12!1m3!1d3989.7607030819404!2d32.56334!3d0.3079199999999999!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m2!1m1!2zMMKwMTgnMjguNSJOIDMywrAzMyc0OC4wIkU!5e0!3m2!1sen!2sug!4v1798546451998!5m2!1sen!2sug";
 
 function OfficeMap() {
-  const [unavailable,setUnavailable] = useState(false);
   return <div className="visit-map">
-    <a href={maps+"search/?api=1&query="+destination} target="_blank" rel="noopener" aria-label="Open Access Building in Google Maps">
-      {!unavailable && <div className="visit-tiles" aria-hidden
-        style={{transform:"translate("+((tileLeft-tileX)*50)+"%,"+((tileTop-tileY)*50)+"%)"}}>
-        {tiles.map(url=><img key={url} src={url} alt="" width="256" height="256" loading="lazy"
-          referrerPolicy="strict-origin-when-cross-origin" onError={()=>setUnavailable(true)}/>)}
-      </div>}
-      <div className="office-pin"><strong>Access Building</strong><MapPin size={38} aria-hidden/></div>
-      <span className="visit-open">Open in Google Maps <ArrowUpRight size={16}/></span>
+    <iframe title="Map of Access Building on Rubaga Road, Kampala" src={officePreview} loading="lazy"
+      allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/>
+    <a href={maps+"search/?api=1&query="+destination} target="_blank" rel="noopener noreferrer">
+      <MapPin size={16}/> Open in Google Maps <ArrowUpRight size={16}/>
     </a>
-    {!unavailable && <a className="visit-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>}
   </div>;
 }
 
