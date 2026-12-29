@@ -11,6 +11,7 @@ import {
   buildApplicationRecord,
   buildFeedbackRecord,
   notificationForUser,
+  publicVehicle, sellerRequest, sellerOverview, requireSeller, prepareListing, submitListing, withdrawListing,
 } from "./domain.mjs";
 import {
   SESSION_COOKIE,
@@ -184,7 +185,8 @@ function clearSession(res) {
 
 async function publicContent() {
   return await db.read((data) => ({
-    vehicles: data.vehicles.filter((v) => v.publication === "published"),
+    vehicles: data.vehicles.filter(v => publicVehicle(data, v))
+      .map(({sellerApplicationId, ...vehicle}) => vehicle),
     products: data.products.filter((p) => p.publication === "published"),
     auctions: [], // The room is served only through the authenticated auction endpoint.
   }));
@@ -437,11 +439,24 @@ async function handleAuth(req, res, pathname) {
 async function handleMe(req, res, pathname) {
   const { user } = await requireUser(req);
 
+  if (pathname === "/api/me/marketplace") {
+    if (req.method === "GET") return sendJson(res, 200, await db.read(d => sellerOverview(d, user)));
+    if (req.method === "POST") {
+      await db.read(d => requireSeller(d, user));
+      const input = await prepareListing(await readBody(req));
+      return sendJson(res, 201, await db.update(d => submitListing(d, user, input)));
+    }
+    if (req.method === "DELETE") {
+      const {id} = await readBody(req);
+      return sendJson(res, 200, await db.update(d => withdrawListing(d, user, id)));
+    }
+  }
+
   if (req.method === "GET" && pathname === "/api/me/overview") {
     const data = await db.read((draft) => {
       const email = user.email.toLowerCase();
       const applications = draft.applications.filter(
-        (a) => a.userId === user.id || (a.kind === "seller" && String(a.email).toLowerCase() === email)
+        (a) => a.userId === user.id
       );
       const feedback = draft.feedback
         .filter((f) => f.userId === user.id || (f.email || "").toLowerCase() === email)
@@ -527,7 +542,7 @@ async function handlePublic(req, res, pathname) {
     const auth = await getAuth(req);
     const body = await readBody(req);
     const kind = body.kind;
-    if (kind === "auction") {
+    if (kind === "auction" || kind === "seller") {
       if (!auth) throw new ApiError(401, "Sign in before applying.");
       if (auth.user.role !== "customer") throw new ApiError(403, "Use a customer account to apply.");
       body.data = { ...body.data, email:auth.user.email };
@@ -536,7 +551,7 @@ async function handlePublic(req, res, pathname) {
     }
     const record = buildApplicationRecord(kind, body.data, { userId: auth?.user.id });
     await db.update((draft) => {
-      const previous = kind === "auction" && application(draft, record.userId);
+      const previous = kind === "auction" ? application(draft, record.userId) : sellerRequest(draft, record.userId);
       if (previous && !["more-info","rejected","withdrawn"].includes(previous.status))
         throw new ApiError(409,"You already have an application on this account.");
       if (previous?.status === "more-info") previous.status = "withdrawn";

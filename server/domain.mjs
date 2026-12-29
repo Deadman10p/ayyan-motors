@@ -124,13 +124,16 @@ function buildVehicle(id, input, existing) {
     fuel: input.fuel,
     gear: input.gear,
     color: input.color,
-    seller: "Ayan Motors",
-    sellerType: "Official dealer",
+    source: existing?.source ?? "dealer",
+    sellerApplicationId: existing?.sellerApplicationId,
+    withdrawnAt: existing?.withdrawnAt,
+    seller: existing?.seller ?? "Ayyan Motors",
+    sellerType: existing?.sellerType ?? "Official dealer",
     desc: input.desc,
     stock: input.availability === "available",
     availability: input.availability,
     publication: input.publication,
-    featured: input.featured,
+    featured: existing?.source === "marketplace" ? false : input.featured,
     createdAt: existing?.createdAt ?? nowIso(),
     trim: input.trim,
     vin: input.vin,
@@ -141,6 +144,90 @@ function buildVehicle(id, input, existing) {
     image: gallery[0].src,
     pos: gallery[0].pos,
   };
+}
+
+// Applications are stored newest first. A matching email never grants selling rights.
+export function sellerRequest(data, userId) {
+  return userId && data.applications.find(a => a.kind === "seller" && a.userId === userId);
+}
+
+function approvedOwner(data, vehicle) {
+  const a = data.applications.find(a => a.id === vehicle.sellerApplicationId);
+  return a?.status === "approved" && sellerRequest(data, a.userId)?.id === a.id;
+}
+
+export function publicVehicle(data, vehicle) {
+  if (vehicle.publication !== "published") return false;
+  if (vehicle.source === "marketplace") return vehicle.stock && approvedOwner(data, vehicle);
+  // Dealer inventory created before the source field was introduced.
+  return vehicle.sellerType === "Official dealer" && !vehicle.sellerApplicationId;
+}
+
+function checkPublication(data, vehicle, publication) {
+  if (vehicle.source !== "marketplace" || publication !== "published") return;
+  if (vehicle.withdrawnAt || !approvedOwner(data, vehicle))
+    fail(409, "Only current listings from approved sellers can be published.");
+}
+
+export function sellerOverview(data, user) {
+  const a = sellerRequest(data, user.id);
+  if (!a) return { status: null, listings: [] };
+  const listings = data.vehicles
+    .filter(v => v.source === "marketplace" && v.sellerApplicationId === a.id)
+    .map(({id, name, price, publication, availability}) => ({id, name, price, publication, availability}));
+  return { status: a.status, note: a.notes?.[0]?.text, listings };
+}
+
+export function requireSeller(data, user) {
+  const a = sellerRequest(data, user.id);
+  if (user.role !== "customer" || a?.status !== "approved") fail(403, "Seller approval is required.");
+  return a;
+}
+
+// Decode and re-encode uploads before storing them. Strip metadata and bound the
+// image payload shared by the catalogue, admin editor and preview renderer.
+export async function prepareListing(raw) {
+  const {make, model, type, fuel, gear, color, year, km, price, desc, photos} = raw;
+  const input = vehicleInput({make, model, type, fuel, gear, color, year, km, price, desc,
+    availability: "available", publication: "draft"});
+  if (!Array.isArray(photos) || !photos.length || photos.length > 5)
+    fail(400, "Choose between one and five photos.");
+  const {default: sharp} = await import("sharp");
+  for (const photo of photos) {
+    if (typeof photo !== "string" || !/^data:image\/(jpeg|png|webp|avif);base64,/i.test(photo))
+      fail(400, "Upload a JPEG, PNG, WebP or AVIF photo.");
+    try {
+      const image = sharp(Buffer.from(photo.slice(photo.indexOf(",") + 1), "base64"), {limitInputPixels: 40000000});
+      if (!["jpeg","png","webp","heif"].includes((await image.metadata()).format)) throw new Error();
+      const bytes = await image.rotate().resize(1280, 960, {fit:"inside", withoutEnlargement:true})
+        .webp({quality:78}).toBuffer();
+      input.photos.push("data:image/webp;base64," + bytes.toString("base64"));
+    } catch {
+      fail(400, "Unable to read the photo. Try a smaller JPEG or WebP.");
+    }
+  }
+  if (input.photos.join("").length > 1500000) fail(400, "Choose fewer or smaller photos.");
+  return input;
+}
+
+export function submitListing(draft, user, input) {
+  const a = requireSeller(draft, user);
+  const id = uniqueVehicleId(draft, ["market", input.make, input.model, input.year].join("-"));
+  const car = {...buildVehicle(id, input), source:"marketplace", sellerApplicationId:a.id,
+    seller:"Private seller", sellerType:"Private seller"};
+  draft.vehicles.unshift(car);
+  audit(draft, user, "Listing submitted for review", id, car.name);
+  return sellerOverview(draft, user);
+}
+
+export function withdrawListing(draft, user, id) {
+  const a = requireSeller(draft, user);
+  const v = findVehicle(draft, id);
+  if (v.source !== "marketplace" || v.sellerApplicationId !== a.id) fail(403, "This is not your listing.");
+  v.publication = "archived";
+  v.withdrawnAt = nowIso();
+  audit(draft, user, "Listing withdrawn", id, v.name);
+  return sellerOverview(draft, user);
 }
 
 function findVehicle(draft, id) {
@@ -348,6 +435,7 @@ export const adminActions = {
   updateVehicle(draft, payload, actor) {
     const existing = findVehicle(draft, payload?.id);
     const input = vehicleInput(payload?.input);
+    checkPublication(draft, existing, input.publication);
     const updated = buildVehicle(existing.id, input, existing);
     if (existing.price !== updated.price) {
       updated.priceHistory = [...existing.priceHistory, { date: nowIso(), price: updated.price }];
@@ -386,6 +474,7 @@ export const adminActions = {
   setVehiclePublication(draft, payload, actor) {
     const v = findVehicle(draft, payload?.id);
     if (!VEHICLE_PUBLICATION.includes(payload?.publication)) fail(400, "Choose a valid publication state.");
+    checkPublication(draft, v, payload.publication);
     const old = v.publication;
     v.publication = payload.publication;
     audit(draft, actor, "Publication changed", v.id, v.name + " — " + old + " → " + v.publication);
@@ -572,11 +661,17 @@ export const adminActions = {
   setApplicationStatus(draft, payload, actor) {
     const a = findApplication(draft, payload?.id);
     if (!APPLICATION_STATUSES.includes(payload?.status)) fail(400, "Choose a valid application status.");
-    if (a.kind === "auction" && payload.status === "approved" && (!a.userId ||
-      draft.applications.find(x => x.kind === "auction" && x.userId === a.userId)?.id !== a.id))
+    if (payload.status === "approved" && (!a.userId ||
+      draft.applications.find(x => x.kind === a.kind && x.userId === a.userId)?.id !== a.id))
       fail(409,"Approve the latest signed-in application only.");
     const old = a.status;
     a.status = payload.status;
+    if (a.kind === "seller" && a.status !== "approved") {
+      for (const v of draft.vehicles) {
+        if (v.source === "marketplace" && v.sellerApplicationId === a.id && v.publication === "published")
+          v.publication = "draft";
+      }
+    }
     const note = optionalText(payload?.note, 1000);
     if (note) a.notes.unshift({ at: nowIso(), by: actor?.name || "Administrator", text: note });
     audit(
@@ -676,7 +771,7 @@ export function notificationForUser(notification, user, applications) {
   if (notification.channel !== "in-app") return false;
   if (notification.status === "failed") return false;
   const mine = applications.filter(
-    (a) => a.userId === user.id || (a.kind === "seller" && String(a.email).toLowerCase() === user.email.toLowerCase())
+    (a) => a.userId === user.id
   );
   switch (notification.audience) {
     case "all":
