@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
-import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Car as CarIcon, Heart, Pause, Play, Search, Truck } from "lucide-react";
+import { AnimatePresence, motion, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
+import { ArrowLeft, ArrowRight, ArrowUpRight, MapPin, MessageCircle, Navigation, Pause, Phone, Play } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { usePublishedVehicles, useCatalogueStatus } from "../adminStore";
 import { usePreference } from "../preferences";
@@ -15,10 +15,6 @@ const slides = [
   {image:"gwagon", title:["Inside the","showroom."], copy:"Take a closer look at our trucks, SUVs and vans.", label:"Explore the showroom", url:"/showroom"},
   {image:"mercedes", title:["Your car,","our marketplace."], copy:"Apply to sell your car through Ayyan Motors.", label:"List your vehicle", url:"/marketplace"},
   {image:"bmw", title:["Ready to bid?"], copy:"Apply for bidder access and preview upcoming sales.", label:"View auctions", url:"/auctions"}
-];
-const steps = [
-  {icon:Search, label:"Browse vehicles"},{icon:CarIcon,label:"Check the details"},
-  {icon:Heart,label:"Show interest"},{icon:CalendarDays,label:"Book a test drive"},{icon:Truck,label:"Arrange delivery"}
 ];
 const services = [
   ["Showroom","/showroom","Browse the collection by make and model."],
@@ -62,6 +58,132 @@ function Compare({cars}:{cars:Car[]}) {
         <Link to={"/car/"+car.id} className="text-link">View details <ArrowUpRight size={16}/></Link>
       </div>
     })}
+  </section>;
+}
+
+function SaleCards({ cars }: { cars: Car[] }) {
+  const [compact, setCompact] = useState(() => matchMedia("(max-width: 760px)").matches);
+  useEffect(() => {
+    const media = matchMedia("(max-width: 760px)");
+    const resize = () => setCompact(media.matches);
+    media.addEventListener("change", resize);
+    return () => media.removeEventListener("change", resize);
+  }, []);
+
+  if (compact && cars.length > 1) return <SaleDeck cars={cars}/>;
+  return <div className="grid-cars">{cars.slice(0,3).map(c=><CarCard key={c.id} car={c}/>)}</div>;
+}
+
+function SaleDeck({ cars }: { cars: Car[] }) {
+  const reduced = useReducedMotion();
+  const [{page, direction}, setSlide] = useState({page:0,direction:1});
+  const swiping = useRef(false);
+  const wrap = (n:number) => ((n % cars.length) + cars.length) % cars.length;
+  const index = wrap(page);
+
+  function turn(step:number) {
+    setSlide(previous => ({page:previous.page+step, direction:step}));
+  }
+
+  return <div className="sale-deck" role="region" aria-roledescription="carousel" aria-label="Vehicles for sale"
+    onKeyDown={e=>{
+      if (e.key==="ArrowLeft" || e.key==="ArrowRight") {
+        e.preventDefault();
+        e.currentTarget.querySelector<HTMLButtonElement>(e.key==="ArrowLeft"?".deck-prev":".deck-next")?.focus({preventScroll:true});
+        turn(e.key==="ArrowLeft"?-1:1);
+      }
+    }}>
+    <div className="deck-stack" onDragStart={e=>e.preventDefault()}
+      onClickCapture={e=>{
+        if (swiping.current && e.detail) {e.preventDefault();e.stopPropagation();}
+      }} onPointerDownCapture={()=>{swiping.current=false}}>
+      <AnimatePresence initial={false} custom={direction}>
+        {cars.slice(0,3).map((_,depth)=>{
+          const car = cars[wrap(page+depth)];
+          const front = depth === 0;
+          return <motion.div key={front?page:"back-"+depth} className="deck-card" inert={!front}
+            style={{zIndex:3-depth,touchAction:front?"pan-y pinch-zoom":undefined}}
+            initial={reduced?false:{opacity:.75,scale:.955,y:10}}
+            animate={{opacity:1-depth*.25,scale:1-depth*.045,y:depth*10,x:0}}
+            variants={{depart:(step:number)=>({x:step>0?"-110%":"110%",rotate:step*-7,opacity:0,zIndex:4,pointerEvents:"none" as const})}}
+            exit={reduced?{opacity:0}:"depart"}
+            transition={{duration:reduced?0:.28,ease:[.2,.75,.24,1]}}
+            drag={front?"x":false} dragConstraints={{left:0,right:0}} dragElastic={.86} dragMomentum={false}
+            onDragStart={()=>{swiping.current=true}}
+            onDragEnd={(_,info)=>{
+              const {x,y}=info.offset;
+              if(Math.abs(x)>Math.abs(y) && (Math.abs(x)>52 || (Math.abs(x)>18 && Math.abs(info.velocity.x)>420)))
+                turn(x<0?1:-1);
+            }}>
+            <CarCard car={car}/>
+          </motion.div>;
+        })}
+      </AnimatePresence>
+    </div>
+    <div className="deck-controls">
+      <button type="button" className="icon-btn deck-prev" aria-label="Previous vehicle" onClick={()=>turn(-1)}><ArrowLeft size={19}/></button>
+      <span aria-live="polite" aria-atomic="true">
+        <span className="visually-hidden">{cars[index].name}, vehicle </span>
+        <strong>{String(index+1).padStart(2,"0")}</strong> / {String(cars.length).padStart(2,"0")}
+      </span>
+      <button type="button" className="icon-btn deck-next" aria-label="Next vehicle" onClick={()=>turn(1)}><ArrowRight size={19}/></button>
+    </div>
+  </div>;
+}
+
+// Centre the preview and the two Google Maps actions on the same building.
+const office = {lat:0.30792, lng:32.56334};
+const destination = encodeURIComponent(office.lat+","+office.lng);
+const maps = "https://www.google.com/maps/";
+const zoom = 16;
+const tileCount = 2 ** zoom;
+const tileX = (office.lng + 180) / 360 * tileCount;
+const tileY = (1 - Math.asinh(Math.tan(office.lat*Math.PI/180))/Math.PI) / 2 * tileCount;
+const tileLeft = Math.round(tileX)-1;
+const tileTop = Math.round(tileY)-1;
+const tiles = [0,1,2,3].map(i =>
+  "https://tile.openstreetmap.org/"+zoom+"/"+(tileLeft+i%2)+"/"+(tileTop+Math.floor(i/2))+".png"
+);
+
+function OfficeMap() {
+  const [unavailable,setUnavailable] = useState(false);
+  return <div className="visit-map">
+    <a href={maps+"search/?api=1&query="+destination} target="_blank" rel="noopener" aria-label="Open Access Building in Google Maps">
+      {!unavailable && <div className="visit-tiles" aria-hidden
+        style={{transform:"translate("+((tileLeft-tileX)*50)+"%,"+((tileTop-tileY)*50)+"%)"}}>
+        {tiles.map(url=><img key={url} src={url} alt="" width="256" height="256" loading="lazy"
+          referrerPolicy="strict-origin-when-cross-origin" onError={()=>setUnavailable(true)}/>)}
+      </div>}
+      <div className="office-pin"><strong>Access Building</strong><MapPin size={38} aria-hidden/></div>
+      <span className="visit-open">Open in Google Maps <ArrowUpRight size={16}/></span>
+    </a>
+    {!unavailable && <a className="visit-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>}
+  </div>;
+}
+
+function Visit({dark}:{dark:boolean}) {
+  return <section className="home-visit" aria-labelledby="visit-title">
+    <div className="visit-info">
+      <p className="motor-label">Kampala · Uganda</p>
+      <h2 id="visit-title">Meet us on Rubaga Road.</h2>
+      <p>Access Building, Room 302</p>
+      <a className="text-link" href={maps+"dir/?api=1&destination="+destination} target="_blank" rel="noopener noreferrer">
+        <Navigation size={16}/> Get directions <ArrowUpRight size={15}/>
+      </a>
+    </div>
+    <OfficeMap/>
+    <Link className="visit-photo" to="/showroom">
+      <img loading="lazy" src={dark?"/images/lot-night.jpg":"/images/lot-day.jpg"} alt=""/>
+      <span>Explore the showroom <ArrowUpRight size={20}/></span>
+    </Link>
+    <div className="visit-info visit-contact">
+      <h3>Contact us</h3>
+      <p>Tell us which car you’d like to see so we can confirm where to meet you.</p>
+      <div>
+        <a className="btn btn-accent" href={waLink("Hello Ayyan Motors, I would like to arrange a vehicle viewing.")} target="_blank" rel="noopener noreferrer"><MessageCircle size={17}/> WhatsApp</a>
+        <a className="text-link" href="tel:+256758659633"><Phone size={16}/> +256 758 659 633</a>
+      </div>
+    </div>
   </section>;
 }
 
@@ -137,6 +259,7 @@ export default function LandingPage() {
       </div>
     </section>
     <div className="wrap home-content">
+      {cars.length>=2 && <Compare cars={cars}/>}
       <motion.section initial={reduced?false:{opacity:0,y:20}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.08}} transition={{duration:.55}}>
         <p className="motor-label">Ayyan Motors · Kampala</p>
         <div className="motor-heading"><h2>For sale now</h2><Link className="text-link" to={filter?"/vehicles?type="+encodeURIComponent(filter):"/vehicles?all=1"}>{filter?"See all in "+filter:"All vehicles"} <ArrowRight size={16}/></Link></div>
@@ -145,28 +268,10 @@ export default function LandingPage() {
             {t || "All types"} <span>{t?cars.filter(c=>c.type===t).length:cars.length}</span>
           </button>)}
         </div>}
-        <div className="grid-cars">{matches.slice(0,3).map(c=><CarCard key={c.id} car={c}/>)}</div>
+        <SaleCards key={filter} cars={matches}/>
         {!cars.length && <p className="muted">{catalogueStatus==="loading" ? "Loading vehicles…" : "Ask us about current availability or explore the showroom."}</p>}
       </motion.section>
-      {cars.length>=2 && <Compare cars={cars}/>}
-      <section>
-        <p className="motor-label">How it works</p>
-        <div className="motor-heading"><h2>From search to delivery</h2><Link to="/vehicles" className="text-link">Choose a test drive <ArrowRight size={16}/></Link></div>
-        <ol className="motor-steps">{steps.map(({icon:Icon,label},i)=>
-          <motion.li key={label} initial={reduced?false:{opacity:0,y:22}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.15}} transition={{duration:.5,delay:i*.07}}>
-            <Icon size={21}/><span>0{i+1}</span><strong>{label}</strong>
-          </motion.li>)}</ol>
-      </section>
-      <section className="dealer-strip">
-        <img loading="lazy" src={dark?"/images/lot-night.jpg":"/images/lot-day.jpg"} alt="" />
-        <div>
-          <p className="motor-label">Kampala · Uganda</p>
-          <h2>Meet us on Rubaga Road.</h2>
-          <p>Visit our office at Access Building, Room 302. Message us first to confirm where to view the vehicle you have in mind.</p>
-          <a href={waLink("Hello Ayyan Motors, I would like to arrange a vehicle viewing.")} className="motor-cta" target="_blank" rel="noopener noreferrer">Arrange a viewing <ArrowUpRight size={17}/></a>
-          <Link to="/about">Contact details <ArrowRight size={15}/></Link>
-        </div>
-      </section>
+      <Visit dark={dark}/>
       <section aria-label="Services" className="motor-services">{services.map(([label,url,copy],i)=>
         <motion.div key={label} initial={reduced?false:{opacity:0,y:18}} whileInView={{opacity:1,y:0}} viewport={{once:true}} transition={{delay:i*.06}}>
           <Link to={url}><span>{label}<small>{copy}</small></span><ArrowUpRight/></Link>
