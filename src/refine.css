@@ -80,4 +80,3 @@ dialog.sheet[open] { animation: drop 220ms var(--ease-out); }
   .toolbar select.field { flex: 1; }
   .page { padding-top: 96px; }
 }
-@media (prefers-reduced-motion: reduce) { .reveal, .photo-main img, dialog[open], .nav-menu { animation: none !important; } }
