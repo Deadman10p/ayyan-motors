@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useSiteMotion } from "../SiteMotion";
 import "./gearbox.css";
 
 export const destinations = [
@@ -18,7 +19,7 @@ const clamp = (n:number) => Math.max(0,Math.min(n,100));
 export default function Gearbox({onSelect,section}:{onSelect:()=>void;section:string}) {
   const navigate = useNavigate();
   const active = destinations.findIndex(([to]) => section===to);
-  const reduced = useReducedMotion();
+  const {reduced} = useSiteMotion();
   const rails = useRef<HTMLDivElement>(null);
   const grab = useRef<Grab|null>(null);
   const [drag,setDrag] = useState<{point:Point;gear:number}|null>(null);

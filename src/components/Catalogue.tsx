@@ -181,7 +181,14 @@ export default function Catalogue({title, items, groups, tools, children, note, 
         <button className="text-link" onClick={reset}>Reset all</button>
       </div>}
       {list.length ? <div className={rows?"shop-grid shop-rows":"shop-grid"}>
-        {list.map(i=><Card key={i.id} item={i}/>)}
+        {/* Keep the pointer target stationary as the card rotates underneath it.
+            A touchscreen laptop can report a coarse primary pointer even with a mouse. */}
+        {list.map(i=><div className="shop-slot" key={i.id}
+          onPointerEnter={e=>e.currentTarget.toggleAttribute("data-hover", e.pointerType==="mouse")}
+          onPointerLeave={e=>e.currentTarget.removeAttribute("data-hover")}
+          onPointerCancel={e=>e.currentTarget.removeAttribute("data-hover")}>
+          <Card item={i}/>
+        </div>)}
       </div> : <div className="shop-empty" role="status">
         {status==="loading" ? "Loading…" : status==="error" ? <>Unable to load listings. <button className="text-link" onClick={()=>window.location.reload()}>Try again</button></>
           : filters.saved && !items.some(i=>i.saved) ? "Tap the heart on a vehicle to save it here." :

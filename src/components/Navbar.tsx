@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useMatch } from "react-router-dom";
 import { ArrowUpRight, ChevronDown, Heart, LogOut, Moon, ShoppingBasket, Sun, UserRound, X } from "lucide-react";
 import { CURRENCIES, useApp } from "../context/AppContext";
+import { useSiteMotion, type MotionMode } from "../SiteMotion";
 import { favourites } from "../store";
 import { waLink } from "../data";
 import { usePublishedProducts, usePublishedVehicles } from "../adminStore";
@@ -12,6 +13,7 @@ const secondary = [["/feedback","Feedback"],["/terms","Terms & conditions"]];
 
 export default function Navbar() {
   const { dark, toggleDark, currency, setCurrency, fmtPrice, user, authLoading, signOut, cart, setQuantity } = useApp();
+  const {mode, setMode, reduced} = useSiteMotion();
   const saved = favourites.use();
   const products = usePublishedProducts();
   const { pathname, key } = useLocation();
@@ -54,6 +56,13 @@ export default function Navbar() {
   const valid = items.length === entries.length && items.every(p=>p.stock>=cart[p.id]);
   const currencyPicker = <select value={currency.code} aria-label="Currency" onChange={e=>setCurrency(CURRENCIES.find(c=>c.code===e.target.value)!)}>
     {CURRENCIES.map(c=><option key={c.code}>{c.code}</option>)}</select>;
+  const motionPicker = <label>Animations
+    <select aria-label="Animations" value={mode} onChange={e=>setMode(e.target.value as MotionMode)}>
+      <option value="system">System{mode==="system" ? (reduced ? " (reduced)" : " (full)") : ""}</option>
+      <option value="full">Full</option>
+      <option value="reduced">Reduced</option>
+    </select>
+  </label>;
   return <header ref={root} className="motor-bar">
     <Link to="/" className="motor-wordmark" aria-label="Ayyan Motors home"><img src="/logo.svg" alt="" width="34" height="34"/>Ayyan Motors</Link>
     <div className="desktop-gears"><Gearbox onSelect={close} section={section}/></div>
@@ -75,6 +84,7 @@ export default function Navbar() {
         <nav aria-label="All pages"><div className="desktop-shortcuts">{nav(links)}</div>{nav(secondary)}</nav>
         <a href={waLink("Hello Ayyan Motors, I have a question.")} target="_blank" rel="noopener noreferrer">Let's chat <ArrowUpRight/></a>
         <label>Currency {currencyPicker}</label>
+        {motionPicker}
       </>}
       {open==="account" && <>
         {authLoading?<span>Checking account…</span>:user?<><strong>{user.name}</strong>
@@ -83,6 +93,7 @@ export default function Navbar() {
         <Link to="/vehicles?saved=1"><Heart/> Saved vehicles ({savedCars.length - savedListings})</Link>
         {savedListings > 0 && <Link to="/marketplace?saved=1"><Heart/> Saved listings ({savedListings})</Link>}
         <label>Currency {currencyPicker}</label>
+        {motionPicker}
         {user&&<button onClick={()=>{close();void signOut()}}><LogOut/>Sign out</button>}
       </>}
       {open==="basket" && <>
