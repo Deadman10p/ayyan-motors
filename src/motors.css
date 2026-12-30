@@ -63,7 +63,7 @@ h1,h2,h3{font-weight:500;letter-spacing:-.036em}
 .motor-popover{position:absolute;right:1.5%;top:calc(100% + 9px);padding:13px;background:var(--surface);border:1px solid var(--line);border-radius:20px;width:min(340px,97%);box-shadow:0 25px 58px #0003;max-height:calc(100dvh - var(--bar) - 64px);overflow:auto;animation:appear .25s var(--ease-out);font-size:14px;overscroll-behavior:contain}
 .motor-popover :is(a,label,strong,button,p):not(.gearbox *){display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:11px 14px;min-height:43px;border-radius:11px;overflow-wrap:anywhere}
 .motor-popover label{justify-content:space-between;border-top:1px solid var(--line)}
-.motor-popover select{font:inherit;border:1px solid var(--line);padding:6px 10px;border-radius:12px;background:var(--paper)}
+.motor-popover select{margin-left:auto;min-width:0;max-width:60%;font:inherit;border:1px solid var(--line);padding:6px 10px;border-radius:12px;background:var(--paper)}
 .motor-popover .basket-line{display:flex;align-items:center;gap:5px;padding:10px 0 10px 12px;border-top:1px solid var(--line)}
 .basket-line span{flex:1}.basket-line small{display:block;color:var(--ink2)}
 .basket-line button{font-size:18px}.basket-line button:disabled{opacity:.35}
@@ -279,10 +279,7 @@ h1,h2,h3{font-weight:500;letter-spacing:-.036em}
   .motor-wordmark img{width:36px;height:36px}
   .motor-bar{padding-inline:6px}
 }
-@media(prefers-reduced-motion:reduce){
-  .motor-shell *,.motor-shell *:after,.motor-shell *:before{transition:none!important;animation:none!important;scroll-behavior:auto!important}
-  .car-card:hover,.car-card:hover img,.motor-cta:hover,.motor-cta:hover svg,.motor-services a:hover svg,.motor-wordmark:hover img{transform:none!important}
-}
+html[data-motion=reduced] :is(.car-card:hover,.car-card:hover img,.car-card:hover .studio-art span,.motor-cta:hover,.motor-cta:hover svg,.motor-services a:hover svg,.motor-wordmark:hover img){transform:none!important}
 .studio-art{display:grid;place-items:center;isolation:isolate;position:relative;background:#fbfaf6;min-height:100%;overflow:hidden;padding:14px 4% 19px}
 .studio-art span{width:80%;aspect-ratio:1.5;background:url("/images/studio.png") 0 0/300% 300% no-repeat;mix-blend-mode:multiply;transition:transform .4s}
 .studio-art:before{content:attr(data-model);position:absolute;top:3%;font:700 clamp(42px,6vw,94px)/1.1 var(--sans);letter-spacing:-.06em;white-space:nowrap;color:#1515250a}

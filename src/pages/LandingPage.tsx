@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { AnimatePresence, motion, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
+import { AnimatePresence, motion, useInView, useMotionValue, useScroll, useSpring, useTransform } from "framer-motion";
 import { ArrowLeft, ArrowRight, ArrowUpRight, MapPin, MessageCircle, Navigation, Pause, Phone, Play } from "lucide-react";
+import { useSiteMotion } from "../SiteMotion";
 import { useApp } from "../context/AppContext";
 import { usePublishedVehicles, useCatalogueStatus } from "../adminStore";
 import { usePreference } from "../preferences";
@@ -75,7 +76,7 @@ function SaleCards({ cars }: { cars: Car[] }) {
 }
 
 function SaleDeck({ cars }: { cars: Car[] }) {
-  const reduced = useReducedMotion();
+  const {reduced} = useSiteMotion();
   const [{page, direction}, setSlide] = useState({page:0,direction:1});
   const swiping = useRef(false);
   const wrap = (n:number) => ((n % cars.length) + cars.length) % cars.length;
@@ -182,7 +183,7 @@ export default function LandingPage() {
   const types = [...new Set(cars.map(car=>car.type))];
   const filter = types.includes(body) ? body : "";
   const matches = filter ? cars.filter(car=>car.type===filter) : cars;
-  const reduced = useReducedMotion();
+  const {reduced} = useSiteMotion();
   const [slide, setSlide] = usePreference("slide",0,"sessionStorage",v=>typeof v==="number" && Number.isInteger(v) && !!slides[v]);
   const [paused,setPaused] = usePreference("carousel-manually-paused",false);
   const [focused, setFocused] = useState(false);
@@ -247,7 +248,7 @@ export default function LandingPage() {
     </section>
     <div className="wrap home-content">
       {cars.length>=2 && <Compare cars={cars}/>}
-      <motion.section initial={reduced?false:{opacity:0,y:20}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.08}} transition={{duration:.55}}>
+      <motion.section initial={reduced?false:{opacity:0,y:20}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.08}} transition={{duration:reduced?0:.55}}>
         <p className="motor-label">Ayyan Motors · Kampala</p>
         <div className="motor-heading"><h2>For sale now</h2><Link className="text-link" to={filter?"/vehicles?type="+encodeURIComponent(filter):"/vehicles?all=1"}>{filter?"See all in "+filter:"All vehicles"} <ArrowRight size={16}/></Link></div>
         {types.length>1 && <div className="body-options" role="group" aria-label="Browse by body type">
@@ -260,7 +261,7 @@ export default function LandingPage() {
       </motion.section>
       <Visit dark={dark}/>
       <section aria-label="Services" className="motor-services">{services.map(([label,url,copy],i)=>
-        <motion.div key={label} initial={reduced?false:{opacity:0,y:18}} whileInView={{opacity:1,y:0}} viewport={{once:true}} transition={{delay:i*.06}}>
+        <motion.div key={label} initial={reduced?false:{opacity:0,y:18}} whileInView={{opacity:1,y:0}} viewport={{once:true}} transition={reduced?{duration:0}:{delay:i*.06}}>
           <Link to={url}><span>{label}<small>{copy}</small></span><ArrowUpRight/></Link>
         </motion.div>)}</section>
       <section className="home-faq">
