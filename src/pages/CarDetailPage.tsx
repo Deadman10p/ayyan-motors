@@ -1,7 +1,8 @@
+import { BrandIcon, WhatsAppLink } from "../components/ContactLinks";
 import { shareVehicle } from "../shareVehicle";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, CalendarClock, ChevronLeft, ChevronRight, Heart, Phone, Share2 } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Heart, Phone, Share2 } from "lucide-react";
 import CarCard from "../components/CarCard";
 import { favourites } from "../store";
 import { waLink, type Car } from "../data";
@@ -40,11 +41,14 @@ export default function CarDetailPage() {
 function CarDetail({ car, allCars }: { car: Car; allCars: Car[] }) {
   const { fmtPrice, user, signedIn, showToast } = useApp();
   const handleShare = () => shareVehicle(car,showToast);
+  const [sending,setSending] = useState(false);
   const handleShowInterest = async () => {
+    if (sending) return;
     if (!signedIn || !user) {
       showToast("Sign in to show interest in this vehicle.");
       return;
     }
+    setSending(true);
     try {
       await api<{ ok: boolean }>("/api/interest", {
         method: "POST",
@@ -54,6 +58,8 @@ function CarDetail({ car, allCars }: { car: Car; allCars: Car[] }) {
       window.open(waLink("Hello, I am " + user.name + " and I am interested in " + car.name + " (" + car.id + "). Please send me more details."), "_blank", "noopener");
     } catch (err) {
       showToast(messageOf(err, "Could not record your interest. Try again."));
+    } finally {
+      setSending(false);
     }
   };
   const [active, setActive] = useState(0);
@@ -95,30 +101,31 @@ function CarDetail({ car, allCars }: { car: Car; allCars: Car[] }) {
 
         <aside className="panel detail-buy" aria-label="Enquire about this car">
           <span className={car.stock ? "chip" : "chip chip-sold"}>{car.stock ? "In stock" : "No longer in stock"}</span>
-          <h1 style={{ fontSize: 32, lineHeight: 1.15, margin: "14px 0 6px" }}>{car.name}</h1>
+          <h1>{car.name}</h1>
           <p className="muted small">{car.year} · {car.km.toLocaleString()} km · {car.fuel}</p>
-          <p className="num" style={{ fontSize: 30, fontWeight: 700, margin: "0 0 2px" }}>{fmtPrice(car.price)}</p>
+          <p className="detail-price num">{fmtPrice(car.price)}</p>
           <p className="muted small">Confirm taxes and delivery with us.</p>
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div className="detail-contact">
             {signedIn ? (
-              <button type="button" className="btn btn-accent" style={{ width: "100%", justifyContent: "center" }} onClick={() => handleShowInterest()}>
-                Show interest
+              <button type="button" className="btn btn-accent" disabled={sending} onClick={handleShowInterest}>
+                <BrandIcon name="whatsapp"/>{sending ? "Opening WhatsApp…" : "Show interest on WhatsApp"}
               </button>
             ) : (
-              <a className="btn btn-accent" href={waLink("Hello, I am interested in " + about + ".")} target="_blank" rel="noopener noreferrer">
+              <WhatsAppLink className="btn btn-accent" href={waLink("Hello, I am interested in " + about + ".")}>
                 Ask on WhatsApp
-              </a>
+              </WhatsAppLink>
             )}
-            <a className="btn btn-ghost" href={waLink("Hello, I would like to book a test drive of " + about + ".")} target="_blank" rel="noopener noreferrer">
-              <CalendarClock size={18} aria-hidden /> Book a test drive
-            </a>
-            <button type="button" className="btn btn-ghost" onClick={handleShare}>
-              <Share2 size={18} aria-hidden /> Share this car
+            <WhatsAppLink className="btn btn-ghost" aria-label="Book a test drive on WhatsApp"
+              href={waLink("Hello, I would like to book a test drive of " + about + ".")}>
+              Book a test drive
+            </WhatsAppLink>
+            <a className="detail-phone" href="tel:+256758659633"><Phone size={17} aria-hidden/>+256 758 659 633</a>
+          </div>
+          <div className="detail-tools">
+            <button type="button" aria-pressed={saved} onClick={() => favourites.toggle(car.id)}>
+              <Heart size={17} aria-hidden fill={saved ? "currentColor" : "none"}/>{saved ? "Saved" : "Save"}
             </button>
-            <a className="btn btn-ghost" href="tel:+256758659633"><Phone size={18} aria-hidden /> +256 758 659 633</a>
-            <button type="button" className="text-link" style={{ justifyContent: "center" }} aria-pressed={saved} onClick={() => favourites.toggle(car.id)}>
-              <Heart size={17} aria-hidden fill={saved ? "currentColor" : "none"} /> {saved ? "Saved" : "Save this vehicle"}
-            </button>
+            <button type="button" onClick={handleShare}><Share2 size={17} aria-hidden/>Share</button>
           </div>
         </aside>
 

@@ -1,3 +1,4 @@
+import { WhatsAppLink } from "./ContactLinks";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowDown, ArrowUpRight, LayoutGrid, Rows2, Search, SlidersHorizontal, X } from "lucide-react";
@@ -48,7 +49,7 @@ function Card({item}: {item: Entry}) {
       <div><h2>{name}</h2><small>{item.subtitle}</small></div>
       <strong>{item.price == null ? "Enquire" : fmtPrice(item.price)}</strong>
       {"to" in action ? <Link className="shop-open" aria-label={"View "+name} to={action.to}>{arrow}</Link>
-        : "href" in action ? <a className="shop-open" aria-label={"Ask about "+name+" on WhatsApp"} href={action.href} target="_blank" rel="noopener noreferrer">{arrow}</a>
+        : "href" in action ? <WhatsAppLink className="shop-open" aria-label={"Ask about "+name+" on WhatsApp"} href={action.href}/>
         : <button className="shop-open" aria-label={"View "+name} onClick={action.open}>{arrow}</button>}
     </div>
     <div className="shop-media">

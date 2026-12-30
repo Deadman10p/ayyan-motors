@@ -1,6 +1,7 @@
+import { WhatsAppLink } from "./ContactLinks";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useMatch } from "react-router-dom";
-import { ArrowUpRight, ChevronDown, Heart, LogOut, Moon, ShoppingBasket, Sun, UserRound, X } from "lucide-react";
+import { ChevronDown, Heart, LogOut, Moon, ShoppingBasket, Sun, UserRound, X } from "lucide-react";
 import { CURRENCIES, useApp } from "../context/AppContext";
 import { useSiteMotion, type MotionMode } from "../SiteMotion";
 import { favourites } from "../store";
@@ -69,7 +70,7 @@ export default function Navbar() {
     <div className="motor-tools">
       <button type="button" aria-label={dark?"Switch to day":"Switch to night"} title={dark?"Day mode":"Night mode"} onClick={toggleDark}>{dark?<Sun/>:<Moon/>}</button>
       <button type="button" aria-label={"Basket, "+count+" items"} aria-expanded={open==="basket"} onClick={()=>toggle("basket")}><ShoppingBasket/>{count>0&&<sup>{count}</sup>}</button>
-      <a className="motor-chat" href={waLink("Hello Ayyan Motors, I would like to ask about a vehicle.")} target="_blank" rel="noopener noreferrer">Let's chat <ArrowUpRight/></a>
+      <WhatsAppLink className="motor-chat" aria-label="Let's chat on WhatsApp" href={waLink("Hello Ayyan Motors, I would like to ask about a vehicle.")}>Let's chat</WhatsAppLink>
       <button type="button" className="avatar" aria-label="Account" aria-expanded={open==="account"} onClick={()=>toggle("account")}>{user?.name.trim()[0]?.toUpperCase() || <UserRound/>}</button>
       <button type="button" aria-label={open==="menu"?"Close menu":"Open menu"} aria-expanded={open==="menu"} onClick={()=>toggle("menu")}>
         {open==="menu"?<X/>:<><svg className="small-menu" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round">
@@ -82,7 +83,7 @@ export default function Navbar() {
       {open==="menu" && <>
         <div className="mobile-gears"><Gearbox onSelect={close} section={section}/></div>
         <nav aria-label="All pages"><div className="desktop-shortcuts">{nav(links)}</div>{nav(secondary)}</nav>
-        <a href={waLink("Hello Ayyan Motors, I have a question.")} target="_blank" rel="noopener noreferrer">Let's chat <ArrowUpRight/></a>
+        <WhatsAppLink aria-label="Let's chat on WhatsApp" href={waLink("Hello Ayyan Motors, I have a question.")}>Let's chat</WhatsAppLink>
         <label>Currency {currencyPicker}</label>
         {motionPicker}
       </>}
@@ -108,7 +109,7 @@ export default function Navbar() {
             </div>
           })}
           {valid&&<><strong>Subtotal {fmtPrice(items.reduce((s,p)=>s+p.price*cart[p.id],0))}</strong>
-            <a href={waLink("Please confirm fit and availability for "+items.map(p=>cart[p.id]+" × "+p.name).join(", "))} target="_blank" rel="noopener noreferrer">Check availability <ArrowUpRight/></a></>}
+            <WhatsAppLink aria-label="Check availability on WhatsApp" href={waLink("Please confirm fit and availability for "+items.map(p=>cart[p.id]+" × "+p.name).join(", "))}>Check availability</WhatsAppLink></>}
         </>}
         <Link to="/accessories">Browse accessories</Link>
       </>}

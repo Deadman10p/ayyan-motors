@@ -1,0 +1,75 @@
+/* Use foreground colour for the marks on both red and neutral controls. */
+.brand-icon {display:block;flex:none;stroke:none}
+.motor-tools .motor-chat .brand-icon,.motor-popover .brand-icon {width:20px;height:20px}
+.motor-tools .motor-chat {min-height:42px}
+.shop-heading a.shop-sell {display:inline-flex;align-items:center;gap:7px;min-height:40px}
+.shop-top .shop-open:has(.brand-icon) {width:40px;height:40px}
+.shop-open .brand-icon {width:22px;height:22px}
+a.text-link:has(.brand-icon) {min-height:44px}
+.motor-popover a:has(.brand-icon) {color:var(--accent);font-weight:600}
+
+/* Keep the primary enquiry and test drive together, with utilities below. */
+.detail-buy h1 {font-size:clamp(28px,2.5vw,36px);line-height:1.12;margin:16px 0 8px}
+.detail-buy .detail-price {font-size:clamp(25px,2.2vw,30px);font-weight:700;line-height:1.2;letter-spacing:-.025em;margin:22px 0 4px}
+.detail-contact {display:grid;gap:10px;margin-top:20px}
+.detail-contact .btn {min-height:46px}
+.detail-phone,.detail-tools button {display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font:500 14px/1.4 var(--sans)}
+.detail-tools {display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
+.detail-tools button {color:var(--ink2);background:none;border:none;cursor:pointer;border-radius:10px}
+.detail-tools button[aria-pressed=true] {color:var(--accent)}
+.detail-phone,.detail-tools button,.footer-columns a,.footer-base a,.motor-tools .motor-chat {
+  transition:color .15s ease,background-color .15s ease,border-color .15s ease,transform .14s var(--ease-out)
+}
+@media(min-width:901px){
+  .detail-grid .detail-buy {top:calc(var(--bar) + 16px)}
+}
+
+/* Shared footer */
+.site-footer .wrap {font-size:15px;line-height:1.5}
+.footer-columns {display:grid;grid-template-columns:1.4fr 1fr 1fr .65fr;gap:clamp(24px,4vw,80px)}
+.footer-columns > * {min-width:0}
+.footer-columns h2 {font:600 17px/1.4 var(--sans);letter-spacing:-.015em;color:var(--ink);margin:10px 0 12px}
+.footer-columns a,.footer-base a {display:inline-flex;align-items:center;gap:9px;width:fit-content;max-width:100%;overflow-wrap:anywhere}
+.footer-name {font:500 26px/1.1 var(--serif);letter-spacing:-.035em;margin-left:-6px}
+.footer-brand p {max-width:35ch;color:var(--ink2);margin:10px 0 20px;text-wrap:pretty}
+.footer-socials {display:flex;align-items:center;gap:10px}
+.footer-socials a {width:44px;height:44px;justify-content:center;border:1px solid var(--line);border-radius:50%;color:var(--ink)}
+.footer-socials .brand-icon {width:22px;height:22px}
+.footer-contact,.footer-explore {display:flex;flex-direction:column;align-items:flex-start}
+.footer-contact a,.footer-visit a,.footer-explore a {color:var(--ink2);min-height:36px}
+.footer-contact svg {flex:none;margin-inline:2px}
+.footer-contact .brand-icon {margin:0}
+.footer-visit address {color:var(--ink2);font-style:normal;line-height:1.7;padding-top:6px;margin-bottom:8px}
+.footer-contact a:has(.brand-icon),.footer-visit a {color:var(--ink);font-weight:600}
+.footer-base {border-top:1px solid var(--line);margin-top:32px;padding-top:16px;display:flex;align-items:center;gap:8px 24px;flex-wrap:wrap;color:var(--ink2);font-size:13px}
+.footer-base span:last-of-type {margin-right:auto}
+.footer-base a {min-height:36px}
+@media(hover:hover) and (pointer:fine){
+  .footer-columns a:hover,.footer-base a:hover,.detail-tools button:hover,.detail-phone:hover {color:var(--accent)}
+  .footer-socials a:hover {border-color:currentColor;background:var(--paper)}
+  .motor-tools .motor-chat:hover {background-color:var(--paper2)}
+}
+html[data-motion=full] :is(.footer-socials a,.motor-chat,.detail-tools button):active {transform:scale(.97)}
+@media(max-width:960px){
+  .footer-columns {grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+  .footer-brand p {margin-bottom:16px}
+  .footer-contact a,.footer-visit a,.footer-explore a,.footer-base a {min-height:44px}
+  .footer-base {margin-top:24px;gap:4px 16px}
+}
+@media(max-width:660px){
+  .motor-shell footer.site-footer {padding-block:26px 16px}
+  .footer-columns {grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px 16px}
+  .footer-brand,.footer-contact {grid-column:1/-1}
+  .footer-columns h2 {margin:0 0 6px}
+  .footer-brand p {max-width:44ch}
+  .footer-visit address {padding:0;margin:0}
+  .footer-base {margin-top:16px;column-gap:12px}
+}
+@media(max-width:360px){
+  .footer-columns {font-size:14px}
+  .footer-base span {flex-basis:100%}
+}
+@media(pointer:coarse){
+  .shop-heading a.shop-sell {min-height:44px}
+  .shop-top .shop-open:has(.brand-icon) {width:44px;height:44px}
+}
