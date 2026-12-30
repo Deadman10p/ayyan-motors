@@ -1,3 +1,4 @@
+import { WhatsAppLink } from "../components/ContactLinks";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ArrowUpRight, Check, Clock3, Gavel, Minus, Plus, RefreshCw, ShieldCheck, Trophy } from "lucide-react";
@@ -233,8 +234,8 @@ function BuyerRoom() {
       {room.wins.map(w=><section className="sale-win" key={w.id}>
         <Trophy size={30}/><div><div className="sale-kicker">{w.settled?"Settled":"Winning bid"} · {w.reference}</div>
         <h2>{w.car} · {usd(w.amountMinor)}</h2></div>
-        {!w.settled && <a className="btn btn-accent" href={waLink("Hello Ayyan Motors, I won "+w.car+" at "+usd(w.amountMinor)+" USD. My reference is "+w.reference+". Please confirm payment and collection details.")}
-          target="_blank" rel="noopener noreferrer" onClick={()=>void api("/api/auction/handoff",{method:"POST",body:{lotId:w.id}}).catch(()=>{})}>Continue on WhatsApp <ArrowUpRight size={17}/></a>}
+        {!w.settled && <WhatsAppLink className="btn btn-accent" href={waLink("Hello Ayyan Motors, I won "+w.car+" at "+usd(w.amountMinor)+" USD. My reference is "+w.reference+". Please confirm payment and collection details.")}
+          onClick={()=>void api("/api/auction/handoff",{method:"POST",body:{lotId:w.id}}).catch(()=>{})}>Continue on WhatsApp</WhatsAppLink>}
       </section>)}
       {!lot ? <Entrance room={room} refresh={refresh}/> : <section className="sale-floor">
         <header><div className="sale-kicker"><span/>{room.mode==="preview"?"Private preview":lot.live?"Live auction":"Scheduled sale"}</div>

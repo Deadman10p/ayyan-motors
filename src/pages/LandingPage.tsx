@@ -1,7 +1,8 @@
+import { directions, officeMap, WhatsAppLink } from "../components/ContactLinks";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useInView, useMotionValue, useScroll, useSpring, useTransform } from "framer-motion";
-import { ArrowLeft, ArrowRight, ArrowUpRight, MapPin, MessageCircle, Navigation, Pause, Phone, Play } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, MapPin, Navigation, Pause, Phone, Play } from "lucide-react";
 import { useSiteMotion } from "../SiteMotion";
 import { useApp } from "../context/AppContext";
 import { usePublishedVehicles, useCatalogueStatus } from "../adminStore";
@@ -133,9 +134,6 @@ function SaleDeck({ cars }: { cars: Car[] }) {
 }
 
 // Centre the preview and the two Google Maps actions on the same building.
-const office = {lat:0.30792, lng:32.56334};
-const destination = encodeURIComponent(office.lat+","+office.lng);
-const maps = "https://www.google.com/maps/";
 // Google Maps' share embed for the pin above. Regenerate if the office moves.
 const officePreview = "https://www.google.com/maps/embed?pb=!1m17!1m12!1m3!1d3989.7607030819404!2d32.56334!3d0.3079199999999999!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m2!1m1!2zMMKwMTgnMjguNSJOIDMywrAzMyc0OC4wIkU!5e0!3m2!1sen!2sug!4v1798546451998!5m2!1sen!2sug";
 
@@ -143,7 +141,7 @@ function OfficeMap() {
   return <div className="visit-map">
     <iframe title="Map of Access Building on Rubaga Road, Kampala" src={officePreview} loading="lazy"
       allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/>
-    <a href={maps+"search/?api=1&query="+destination} target="_blank" rel="noopener noreferrer">
+    <a href={officeMap} target="_blank" rel="noopener noreferrer">
       <MapPin size={16}/> Open in Google Maps <ArrowUpRight size={16}/>
     </a>
   </div>;
@@ -155,7 +153,7 @@ function Visit({dark}:{dark:boolean}) {
       <p className="motor-label">Kampala · Uganda</p>
       <h2 id="visit-title">Meet us on Rubaga Road.</h2>
       <p>Access Building, Room 302</p>
-      <a className="text-link" href={maps+"dir/?api=1&destination="+destination} target="_blank" rel="noopener noreferrer">
+      <a className="text-link" href={directions} target="_blank" rel="noopener noreferrer">
         <Navigation size={16}/> Get directions <ArrowUpRight size={15}/>
       </a>
     </div>
@@ -168,7 +166,7 @@ function Visit({dark}:{dark:boolean}) {
       <h3>Contact us</h3>
       <p>Tell us which car you’d like to see so we can confirm where to meet you.</p>
       <div>
-        <a className="btn btn-accent" href={waLink("Hello Ayyan Motors, I would like to arrange a vehicle viewing.")} target="_blank" rel="noopener noreferrer"><MessageCircle size={17}/> WhatsApp</a>
+        <WhatsAppLink className="btn btn-accent" href={waLink("Hello Ayyan Motors, I would like to arrange a vehicle viewing.")}>WhatsApp</WhatsAppLink>
         <a className="text-link" href="tel:+256758659633"><Phone size={16}/> +256 758 659 633</a>
       </div>
     </div>
@@ -266,7 +264,7 @@ export default function LandingPage() {
         </motion.div>)}</section>
       <section className="home-faq">
         <div><p className="motor-label">Buyer’s guide</p><h2>Before you visit</h2>
-          <a className="text-link" href={waLink("Hello Ayyan Motors, I have a question about buying a car.")} target="_blank" rel="noopener noreferrer">Ask us on WhatsApp <ArrowUpRight size={16}/></a>
+          <WhatsAppLink className="text-link" href={waLink("Hello Ayyan Motors, I have a question about buying a car.")}>Ask us on WhatsApp</WhatsAppLink>
         </div>
         <div>{questions.map(([title,answer])=><details key={title}>
           <summary>{title}</summary><p>{answer}</p>

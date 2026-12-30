@@ -1,3 +1,4 @@
+import { WhatsAppLink } from "../components/ContactLinks";
 import { useRef, useState } from "react";
 import { ShoppingBasket, X } from "lucide-react";
 import Catalogue, {type Entry} from "../components/Catalogue";
@@ -46,7 +47,7 @@ export default function AccessoriesPage() {
   return <main className="wrap page shop">
     <Catalogue title="Accessories" items={items}
       groups={[{key:"category",label:"Category"},{key:"brand",label:"Brands",checks:true},{key:"status",label:"Availability"}]}
-      tools={<a className="shop-sell" href={ask("a part")} target="_blank" rel="noopener noreferrer">Ask about a part</a>}
+      tools={<WhatsAppLink className="shop-sell" aria-label="Ask about a part on WhatsApp" href={ask("a part")}>Ask about a part</WhatsAppLink>}
       note={enquire && <p className="shop-note">Enquiries only. Choose a part to check fit, availability and price on WhatsApp.</p>}>
       <dialog ref={sheet} className="sheet" aria-label="Accessory details">
         <div className="dialog-body">
@@ -58,7 +59,7 @@ export default function AccessoriesPage() {
             {selected.note && <p>{selected.note}</p>}
             {selected.compatibility && <p>Fits {selected.compatibility}</p>}
             {selected.variants && <p>{selected.variants}</p>}
-            <a className="text-link" href={ask(selected.name)} target="_blank" rel="noopener noreferrer">Check fit on WhatsApp</a>
+            <WhatsAppLink className="text-link" href={ask(selected.name)}>Check fit on WhatsApp</WhatsAppLink>
             {add(selected)}
           </>}
         </div>
